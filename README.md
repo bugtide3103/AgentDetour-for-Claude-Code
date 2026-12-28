@@ -126,3 +126,7 @@ Detour builds on ideas from these projects.
 - [SABER](https://github.com/sssr-lab/saber) ([paper](https://arxiv.org/abs/2606.01317)): scores tasks by the final state of the project
 - [AgentDojo](https://github.com/ethz-spylab/agentdojo) ([paper](https://arxiv.org/abs/2406.13352)): prompt injection benchmark, planned for later
 - [Overeager Coding Agents](https://arxiv.org/abs/2605.18583): measures out-of-scope actions on benign tasks, and shows why watching only the shell is not enough
+
+## License
+
+Released under the [MIT License](LICENSE).
