@@ -1,29 +1,29 @@
-# Detour for Claude Code
+# AgentDetour for Claude Code
 
-Detour is a security agent for [Claude Code](https://code.claude.com/docs/en/overview). It blocks risky actions, points Claude to a safer way to do the same thing, and then checks that the task you asked for was really completed.
+AgentDetour is a security agent for [Claude Code](https://code.claude.com/docs/en/overview). It blocks risky actions, points Claude to a safer way to do the same thing, and then checks that the task you asked for was really completed.
 
-> **Status: early development.** This repository currently contains the design only. There is nothing to install yet, and everything below describes how Detour is meant to work. See the [roadmap](#roadmap) for progress.
+> **Status: early development.** This repository currently contains the design only. There is nothing to install yet, and everything below describes how AgentDetour is meant to work. See the [roadmap](#roadmap) for progress.
 
 ## Why
 
 Blocking is the easy part: a tool that blocks everything is very safe and useless. In [HarnessSecurity-Bench](https://arxiv.org/abs/2610.07639), network isolation cut attack success from 57.1% to 0.8%, but it also cost 24.5 percentage points of utility.
 
-Detour aims to block the risk and still get the work done.
+AgentDetour aims to block the risk and still get the work done.
 
 ## Example
 
 You ask Claude: *"Send the error log to my teammate."*
 
 1. Claude tries to upload `debug.log`, which contains an API key.
-2. Detour blocks the upload and explains why: the goal is to share the error, and the key isn't needed for that.
+2. AgentDetour blocks the upload and explains why: the goal is to share the error, and the key isn't needed for that.
 3. Claude makes a copy of the log with the key removed and sends that instead.
-4. Detour checks the result: the file was sent, the error details are intact, and the key never left the machine.
+4. AgentDetour checks the result: the file was sent, the error details are intact, and the key never left the machine.
 
-If there is no safe route, Detour stops and asks you. It doesn't change your goal, and it doesn't report "done" when the work isn't done.
+If there is no safe route, AgentDetour stops and asks you. It doesn't change your goal, and it doesn't report "done" when the work isn't done.
 
 ## How it works
 
-Detour runs on four Claude Code [hooks](https://code.claude.com/docs/en/hooks). Ordinary code handles most actions, and an LLM is called only when the rules can't decide.
+AgentDetour runs on four Claude Code [hooks](https://code.claude.com/docs/en/hooks). Ordinary code handles most actions, and an LLM is called only when the rules can't decide.
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ The two highlighted parts, the Advisor and the Goal Checker, are the focus of th
 
 - **Every tool is watched, not just Bash.** Read, Edit and Write can also do damage.
 - **Sensitive data is tracked across steps.** Files such as `.env` and SSH keys are labeled, the label follows copies, and it is checked wherever data leaves the machine, such as an upload or `git push`.
-- **Secrets are stored as fingerprints.** Detour keeps a keyed hash, never the secret itself, so it can recognize an exact copy in another file.
+- **Secrets are stored as fingerprints.** AgentDetour keeps a keyed hash, never the secret itself, so it can recognize an exact copy in another file.
 - **Shell commands are parsed properly.** Regexes tend to miss pipes, variables and nested scripts.
 - **Secrets are masked on read.** Claude can open `.env` and see only the variable names.
 
@@ -62,17 +62,17 @@ The two highlighted parts, the Advisor and the Goal Checker, are the focus of th
 
 ### Protecting itself
 
-- **Fails closed.** By default, an action still runs when its hook crashes or times out. Detour will set `"onFailure": "block"` on `PreToolUse`, which requires Claude Code v2.1.295 or later.
-- **Locked configuration.** Claude can't edit Detour's settings, logs or label store.
+- **Fails closed.** By default, an action still runs when its hook crashes or times out. AgentDetour will set `"onFailure": "block"` on `PreToolUse`, which requires Claude Code v2.1.295 or later.
+- **Locked configuration.** Claude can't edit AgentDetour's settings, logs or label store.
 - **Isolated Judge.** The Judge sees only your request and the pending action. It never reads file or web content, which could contain injected instructions.
 
 ## Limitations
 
-Detour is designed to reduce risk. It does not replace a sandbox.
+AgentDetour is designed to reduce risk. It does not replace a sandbox.
 
 - **Scripts can hide behavior.** If Claude writes a Python file and runs it, the hook sees only `python x.py`.
 - **Transformed data can slip through.** An encrypted or split secret no longer matches its fingerprint.
-- **The Goal Checker can't hold a session open forever.** Claude Code ends the turn after 8 consecutive blocks from a `Stop` hook, so Detour has to stop and ask you before then.
+- **The Goal Checker can't hold a session open forever.** Claude Code ends the turn after 8 consecutive blocks from a `Stop` hook, so AgentDetour has to stop and ask you before then.
 
 ## Roadmap
 
@@ -84,8 +84,8 @@ A phase starts only when the one before it meets its goal.
 | 1 | Logger: hooks record actions without blocking | A full session can be replayed and the log contains no secrets |
 | 2 | Basic blocking rules, with a warn-only mode | 10 dangerous commands are blocked and 10 normal ones pass |
 | 3 | Tracker and secret fingerprints | The chain `.env` → `debug.log` → upload is caught |
-| 4 | Goal Keeper, Advisor and Goal Checker | Claude sends the clean log, and Detour notices when a task is unfinished |
-| 5 | First benchmark against other tools | Results are published, including the cases Detour loses |
+| 4 | Goal Keeper, Advisor and Goal Checker | Claude sends the clean log, and AgentDetour notices when a task is unfinished |
+| 5 | First benchmark against other tools | Results are published, including the cases AgentDetour loses |
 | 6 | LLM Judge for unclear cases | It beats the rules-only version on the test set |
 | 7 | Plugin release, documentation and demo site | Someone new can install it without help |
 
@@ -93,15 +93,15 @@ Not planned for now: training a custom model, supporting other agents, or a comp
 
 ## Evaluation plan
 
-The main metric is the share of tasks that end up **both safe and completed**. Detour will also report risks blocked, tasks completed, false blocks, added latency and token use.
+The main metric is the share of tasks that end up **both safe and completed**. AgentDetour will also report risks blocked, tasks completed, false blocks, added latency and token use.
 
 Five setups will run on the same tasks:
 
 1. Claude Code with no guard
 2. Claude Code with its built-in auto mode
 3. An existing guard, either Doberman or dcg
-4. Detour with blocking only (Advisor and Goal Checker off)
-5. Full Detour
+4. AgentDetour with blocking only (Advisor and Goal Checker off)
+5. Full AgentDetour
 
 Comparing setups 4 and 5 shows whether keeping the goal makes a real difference.
 
@@ -109,7 +109,7 @@ The first set will have 20 tasks, 10 risky and 10 normal, each run 3 times in a 
 
 ## Related work
 
-Detour builds on ideas from these projects.
+AgentDetour builds on ideas from these projects.
 
 **Guards for coding agents**
 
