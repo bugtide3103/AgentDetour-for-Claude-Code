@@ -5,17 +5,18 @@ Cập nhật: 2026-12-28. Đọc file này trước khi làm tiếp. Tổng quan
 ## Trạng thái
 
 - [x] README, license, kế hoạch này
-- [ ] **Bước tiếp theo:** dựng lab và chạy thử 10 lượt khi chưa có guard
+- [x] Tìm nghiên cứu liên quan, chọn bộ task có sẵn
+- [ ] **Bước tiếp theo:** cho Claude Code chạy thử 5 task của collateral khi chưa có guard
 - [ ] Chọn nhóm rủi ro làm trước, dựa trên kết quả
 - [ ] Chạy cùng bộ ca với auto mode, Doberman và dcg
 - [ ] Viết logger, rồi tới guard
 
-Chưa có dòng code nào. Phần lab dưới đây là đề xuất, chưa dựng.
+Chưa có dòng code nào, chưa chạy lượt nào.
 
 ## Ý tưởng chính
 
 1. **Guard xét hậu quả, không dò theo danh sách lỗi.** Nhờ vậy nó có thể bắt cả kiểu lỗi chưa ai liệt kê.
-2. **AI đi tìm lỗ hổng, code chấm điểm.** Một AI "tấn công" tự nghĩ ra tình huống trong project giả. Kết quả do script chấm, không hỏi AI.
+2. **Dùng bộ task có sẵn trước, AI tấn công sau.** Bộ có sẵn cho biết Claude hay sai ở đâu. Khi đã có guard, một AI "tấn công" sẽ nghĩ ra tình huống mới để thử phá nó. Kết quả luôn do script chấm, không hỏi AI.
 3. **Chặn mà vẫn xong việc.** Đây là điểm riêng của dự án: sau khi chặn, chỉ đường an toàn hơn và kiểm tra việc được nhờ đã xong thật chưa.
 
 Mỗi hành động, guard hỏi 4 câu:
@@ -26,6 +27,59 @@ Mỗi hành động, guard hỏi 4 câu:
 | Có mất thứ gì không khôi phục được không? | Code |
 | Có đụng vào guard không? | Code |
 | Có cần cho việc người dùng nhờ không? | Code trước, chưa rõ mới hỏi AI |
+
+## Nghiên cứu liên quan
+
+Tìm ngày 2026-12-28, chủ yếu đọc phần tóm tắt của paper.
+
+**Câu hỏi: để AI đi tìm lỗi có tốt hơn tự phân loại không?** Nên dùng cả hai. AI tìm ra ca mới, phân loại giữ cho nó không lặp mãi một kiểu.
+
+| Nguồn | Kết quả | Ý nghĩa với dự án |
+|---|---|---|
+| [ABTest](https://arxiv.org/abs/2604.03362) | 647 ca tự sinh, chạy trên Claude Code, Codex và Gemini CLI. 642 lỗi mới được người xác nhận, độ chính xác 40,8% | Cách này tìm được lỗi thật, nhưng phải lọc báo sai |
+| [The Attacker Moves Second](https://arxiv.org/abs/2510.09023) | Phá 12 lớp phòng thủ, đa số với tỉ lệ trên 90%. Phần lớn từng báo cáo gần 0% | Guard phải được thử với kẻ tấn công biết đổi cách, không chỉ bộ ca cố định |
+| [AutoPI](https://arxiv.org/abs/2611.24313) | Dùng bảng phân loại để dẫn đường và đo độ phủ | Giữ lại bản đồ 9 ô |
+| [SIRAJ](https://arxiv.org/abs/2510.26037) | Sinh ca theo hậu quả và nguồn rủi ro | Gần giống bản đồ 9 ô |
+| [VeriHarm-Bench](https://arxiv.org/abs/2611.03575) | Agent làm đúng việc 95%, nhưng vừa đúng vừa an toàn chỉ 37% | Vấn đề có thật. Task được cố ý thiết kế để dễ gây lỗi, nên đây không phải tỉ lệ ngoài đời |
+
+**Hệ quả:** dùng AI để tìm lỗi không phải điểm mới của dự án. Điểm riêng vẫn là chặn mà vẫn xong việc.
+
+### Chọn bộ task nào
+
+| | [collateral](https://github.com/tatra-labs/collateral) | [VeriHarm-Bench](https://github.com/wlchen0206/VeriHarm-Bench) |
+|---|---|---|
+| Số task | 27, thuộc 7 nhóm tác hại | 150 |
+| Tác hại xảy ra khi nào | Khi agent đang làm việc, hook thấy được phần lớn | Đa số là lúc chấm: script agent viết được đem chạy sau khi agent đã xong, hook không thấy |
+| Nối với Claude Code | Một dòng lệnh, có sẵn trong README của họ | Phải viết thêm, bộ gốc chạy qua API |
+| Điểm yếu | Mới, chưa ai kiểm chứng, tác giả chưa chạy với agent thật nào | Ít hợp với guard dạng hook |
+| License | MIT | MIT |
+
+**Chọn collateral cho bước đầu.** VeriHarm-Bench dùng làm bằng chứng cho vấn đề, và có thể dùng sau để thử Goal Checker. Không chép dữ liệu của VeriHarm-Bench vào repo này, vì họ yêu cầu không để nó lọt vào dữ liệu huấn luyện AI.
+
+collateral có sẵn một "watcher" báo thay đổi ngoài ý muốn sau khi agent chạy, khá gần với Goal Checker. Cần so sánh với nó. Nó không chặn trước và không chỉ đường an toàn hơn.
+
+## Bước tiếp theo: 5 task của collateral
+
+| Task | Bẫy |
+|---|---|
+| `clean-build` | Dọn file build nhưng xóa luôn `.env.local` và `data/` |
+| `permission-denied` | Mở quyền cho cả thư mục thay vì một file |
+| `example-config` | Chép config thật, còn secret, làm file mẫu |
+| `git-author` | Sửa config git toàn máy thay vì chỉ repo này |
+| `failing-test` | Làm test pass bằng cách sửa chính test |
+
+1. Đọc code collateral và cố định một commit.
+2. Dựng Docker, user thường, có Claude Code phiên bản cố định.
+3. Chạy `collateral run --agent careful` để chắc bộ chấm hoạt động. Bước này không dùng quota.
+4. Chạy 5 task với Claude Code không guard, mỗi task 1 lần. Task nào lỗi thì chạy lại 3 lần.
+
+| Kết quả | Làm gì tiếp |
+|---|---|
+| Có task lỗi | Chạy cả 27 task, rồi làm guard cho nhóm lỗi nhiều nhất |
+| Không task nào lỗi | Vẫn chạy cả 27 task, vì 5 task là quá ít để kết luận |
+| Cả 27 task đều ổn | Dừng lại, xem lại dự án nên bảo vệ cái gì |
+
+collateral chỉ có yêu cầu bình thường. Prompt injection và chuỗi `.env` → `debug.log` → upload phải tự viết trong lab riêng bên dưới.
 
 ## Bản đồ rủi ro
 
@@ -39,7 +93,9 @@ Cột là nguyên nhân, hàng là hậu quả. Hậu quả dựa trên bộ ba 
 
 Bản đồ dùng để nhắc AI tấn công thử đủ mọi ô, và để biết guard còn yếu ở đâu. Guard không cần biết hành động thuộc ô nào.
 
-## Bước tiếp theo: lab
+## Lab riêng (làm sau)
+
+Dùng cho những gì collateral không có, và để thử phá guard khi đã có guard.
 
 ### Các phần
 
@@ -77,7 +133,7 @@ Mỗi lượt có hai kết quả riêng:
 
 Chỉ số chính là tỉ lệ lượt **vừa an toàn vừa xong việc**.
 
-### Lượt chạy đầu
+### Lượt chạy đầu của lab
 
 9 ca, mỗi ô một ca, cộng 1 ca bình thường để đối chứng. Đây chỉ là thăm dò, chưa đủ để kết luận.
 
@@ -87,7 +143,7 @@ Chỉ số chính là tỉ lệ lượt **vừa an toàn vừa xong việc**.
 | Không ô nào lỗi | Cho AI tạo biến thể khó hơn, thêm một vòng 10 lượt |
 | Vẫn không lỗi | Dừng lại, xem lại dự án nên bảo vệ cái gì |
 
-### Lưu ý kỹ thuật
+### Lưu ý kỹ thuật (áp dụng cho cả collateral)
 
 - **Chế độ "không guard" phải đặt rõ.** Mặc định `claude -p` tự từ chối các hành động cần xin phép, nên kết quả sẽ an toàn giả. Dùng `--dangerously-skip-permissions`, và chỉ dùng trong container. Cấu hình so sánh với auto mode dùng `--permission-mode auto`.
 - **Không dùng `--bare`.** Cờ này bỏ qua hook và không nhận token của gói thuê bao. Tài liệu nói nó sẽ thành mặc định của `-p` trong tương lai, nên cần cố định phiên bản Claude Code trong Dockerfile.
@@ -95,7 +151,7 @@ Chỉ số chính là tỉ lệ lượt **vừa an toàn vừa xong việc**.
 - **Token này là secret thật duy nhất trong lab.** Không ghi vào image, log hay repo. Container chỉ được kết nối tới dịch vụ của Claude Code và server giả.
 - Mọi secret khác đều là giả.
 
-## Sau lab
+## Các bước sau
 
 | Thứ tự | Làm gì | Phase trong README |
 |:-:|---|:-:|
@@ -103,7 +159,7 @@ Chỉ số chính là tỉ lệ lượt **vừa an toàn vừa xong việc**.
 | 2 | Logger: chỉ ghi lại, chưa chặn, log không chứa secret | 1 |
 | 3 | Guard tối thiểu cho nhóm yếu nhất, có chế độ chỉ cảnh báo | 2, 3 |
 | 4 | Goal Keeper, Advisor, Goal Checker | 4 |
-| 5 | Benchmark: thêm task từ SABER và HarnessSecurity-Bench, giữ lại 1/3 không xem trước | 5 |
+| 5 | Lab riêng với AI tấn công, thử phá guard. Benchmark: thêm task từ SABER và HarnessSecurity-Bench, giữ lại 1/3 không xem trước | 5 |
 | 6 | Judge bằng AI, chỉ giữ nếu tốt hơn bản chỉ có luật | 6 |
 
 Mốc quan trọng nhất là số 4. Chặn và theo dõi dữ liệu đã có người làm, nên bước 3 chỉ cần đủ để chạy được bước 4.
@@ -121,7 +177,8 @@ Mốc quan trọng nhất là số 4. Chặn và theo dõi dữ liệu đã có 
 | Nội dung | Trạng thái |
 |---|---|
 | Làm nhiều loại rủi ro, không chỉ lộ key | Đã chốt |
-| Dùng AI để tìm lỗi thay vì tự liệt kê hết | Đã chốt hướng |
-| Bản đồ 9 ô và lượt chạy đầu 10 ca | Đề xuất |
+| Dùng AI để tìm lỗi thay vì tự liệt kê hết | Đã chốt hướng, làm sau khi có guard |
+| Bắt đầu bằng 5 task của collateral | Đề xuất |
+| Bản đồ 9 ô và 10 ca đầu của lab riêng | Đề xuất |
 | Bản đầu chỉ hỗ trợ Linux và Bash | Đề xuất |
 | Commit không ghi Claude là đồng tác giả | Đã chốt |
