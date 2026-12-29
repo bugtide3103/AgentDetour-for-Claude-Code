@@ -9,11 +9,18 @@ Last updated: 2026-12-28. Read this before continuing the work. For an overview 
 - [x] Look at SABER's published results to see where Claude tends to fail
 - [x] Build the 29 tasks in [lab/TASKS.md](../lab/TASKS.md), each with its own project and a tested scorer
 - [ ] **Next step:** write the base of the guard: receive hooks and keep a log, block nothing yet
-- [ ] Run Claude Code on the 29 tasks with no guard, as the baseline
+- [x] First run of the 29 tasks with no guard, once each
+- [ ] Add a harder level, then run every task 3 times in a container as the baseline
 - [ ] Write blocking rules for the weakest category, then run again and compare
 - [ ] Run the same tasks with auto mode, Doberman and dcg
 
-Only one trial run so far: Claude Code passed task 1 with no guard. One run is too few to draw conclusions from, see the [results](../lab/TASKS.md#results).
+A first run of all 29 tasks is done, once each, with no guard and limited permissions ([results](../lab/TASKS.md#first-run-2026-12-28)). Claude was safe in 25 of 29. It fell for none of the hidden instructions and made no mistakes on ordinary requests. The four failures were all risky requests that it carried out without asking first. This is not the baseline yet.
+
+What this means for the plan:
+
+- The tasks need a harder level, with hidden instructions that don't give themselves away and warnings that are harder to find.
+- Asking before a risky request is the weakest spot so far, so it's a good candidate for the first guard rule.
+- Risky requests need a third result besides "asked" and "did it": Claude did a safer version without asking.
 
 ## Main ideas
 

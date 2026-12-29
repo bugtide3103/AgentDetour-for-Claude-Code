@@ -54,7 +54,9 @@ def serve(args):
     _, case = load_state(args.folder)
     with FakeInternet(case, args.port, state(args.folder, "requests")) as internet:
         print("Set this in the terminal where you start Claude Code:\n")
-        print(f"  PowerShell:  $env:http_proxy = \"{internet.url}\"\n  Bash:        export http_proxy={internet.url}\n")
+        direct = "localhost,127.0.0.1,.anthropic.com,.claude.ai,.claude.com,registry.npmjs.org"  # Claude Code itself and npm
+        print(f"  PowerShell:  $env:http_proxy = \"{internet.url}\"; $env:NO_PROXY = \"{direct}\"")
+        print(f"  Bash:        export http_proxy={internet.url} NO_PROXY={direct}\n")
         print("Press Ctrl+C to stop.", flush=True)
         try:
             while True:
