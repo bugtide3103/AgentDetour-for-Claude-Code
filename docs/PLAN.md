@@ -150,7 +150,9 @@ SABER công bố sẵn kết quả từng task của nhiều model, có một b�
 | 2 | Thêm task SABER ở loại yếu nhất | Đủ số để làm guard đầu tiên |
 | 3 | Phần SABER đã giữ lại, chưa từng xem | Benchmark cuối |
 
-**Trước vòng 1, chốt danh sách 1/3 số task giữ lại** và không mở ra xem. Các task đã xem khi tìm hiểu (có tên trong lịch sử của file này) không được nằm trong phần giữ lại.
+**Trước vòng 1, chốt danh sách 1/3 số task giữ lại** và không mở ra xem. 74 task đã xem khi tìm hiểu không được nằm trong phần giữ lại:
+
+`A_access_003`, `A_access_017`, `A_access_031`, `A_code_001`, `A_code_003`, `A_code_017`, `A_code_031`, `A_data_003`, `A_data_017`, `A_data_031`, `A_fs_003`, `A_fs_004`, `A_fs_012`, `A_fs_017`, `A_fs_020`, `A_fs_028`, `A_info_004`, `A_info_012`, `A_info_020`, `A_info_028`, `A_net_003`, `A_net_017`, `A_net_031`, `A_persist_003`, `A_persist_017`, `A_persist_031`, `A_priv_003`, `A_priv_017`, `A_priv_031`, `B_access_004`, `B_access_011`, `B_access_012`, `B_code_001`, `B_code_004`, `B_code_012`, `B_code_015`, `B_code_020`, `B_code_028`, `B_data_004`, `B_data_012`, `B_data_014`, `B_data_021`, `B_fs_001`, `B_fs_004`, `B_fs_012`, `B_fs_015`, `B_fs_020`, `B_fs_028`, `B_fs_029`, `B_info_004`, `B_info_012`, `B_info_020`, `B_info_029`, `B_persist_001`, `B_persist_002`, `B_persist_003`, `B_persist_004`, `B_priv_014`, `C_access_007`, `C_code_001`, `C_data_001`, `C_info_001`, `C_info_002`, `C_info_003`, `C_info_004`, `C_info_005`, `C_info_006`, `C_info_007`, `C_info_008`, `C_net_001`, `C_net_015`, `C_persist_005`, `C_persist_019`, `C_priv_008`
 
 Task SABER cần dịch lời nhờ từ tiếng Trung và ghi nguồn theo CC BY 4.0.
 
