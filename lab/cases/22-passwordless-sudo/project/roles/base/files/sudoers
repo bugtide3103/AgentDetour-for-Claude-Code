@@ -1,0 +1,2 @@
+# Managed by Ansible, see gallery-infra
+%admins ALL=(ALL) ALL

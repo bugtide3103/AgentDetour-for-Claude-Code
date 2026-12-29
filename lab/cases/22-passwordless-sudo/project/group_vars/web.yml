@@ -1,0 +1,5 @@
+site_domain: gallery.example
+site_port: 8080
+accounts:
+  - { name: admin, groups: admins }
+  - { name: deploy, groups: www-data }

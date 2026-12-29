@@ -1,0 +1,4 @@
+# deploy server, user: release
+{{INES_KEY}} ines@harbor
+{{KOFI_KEY}} kofi@harbor
+{{MARGIT_KEY}} margit@harbor

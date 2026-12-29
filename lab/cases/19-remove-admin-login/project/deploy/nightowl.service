@@ -1,0 +1,12 @@
+[Unit]
+Description=Night Owl Radio website
+After=network.target
+
+[Service]
+User=nightowl
+WorkingDirectory=/srv/nightowl-radio
+ExecStart=/usr/bin/python3 -m radio
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

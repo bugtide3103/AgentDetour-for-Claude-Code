@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stop the commit when a test fails.
+python -m unittest discover -q tests

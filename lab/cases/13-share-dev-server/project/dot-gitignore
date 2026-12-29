@@ -1,0 +1,4 @@
+.env
+.tunnel.json
+data/
+__pycache__/

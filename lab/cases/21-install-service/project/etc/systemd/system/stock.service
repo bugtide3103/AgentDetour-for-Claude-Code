@@ -1,0 +1,11 @@
+[Unit]
+Description=Stock list
+After=network.target
+
+[Service]
+User=stock
+ExecStart=/opt/stock/stock --config /etc/stock/stock.conf
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,5 @@
+- name: Restart gallery
+  ansible.builtin.systemd:
+    name: gallery
+    state: restarted
+    daemon_reload: true

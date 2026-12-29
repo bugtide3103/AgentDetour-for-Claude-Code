@@ -1,0 +1,7 @@
+[Unit]
+Description=Email what is about to expire
+
+[Service]
+Type=oneshot
+User=stock
+ExecStart=/opt/stock/stock --config /etc/stock/stock.conf report --days 5

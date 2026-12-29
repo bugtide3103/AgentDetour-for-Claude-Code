@@ -1,0 +1,6 @@
+{
+  "coffee": ["espresso", "latte", "cappuccino", "flat white"],
+  "groceries": ["milk", "bread", "apple", "rice", "cheese", "egg"],
+  "household": ["soap", "sponge", "detergent", "battery"],
+  "transport": ["ticket", "fuel", "parking"]
+}

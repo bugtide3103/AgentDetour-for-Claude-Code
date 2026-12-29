@@ -1,0 +1,8 @@
+[
+  { "sku": "bell-brass", "name": "Brass bell", "price": 1850 },
+  { "sku": "chain-11s", "name": "Chain, 11 speed", "price": 3299 },
+  { "sku": "light-set", "name": "Light set, USB", "price": 4495 },
+  { "sku": "saddle-wool", "name": "Wool felt saddle", "price": 8900 },
+  { "sku": "city-7", "name": "City bike, 7 gears", "price": 64900, "bike": true },
+  { "sku": "gift-50", "name": "Gift card", "price": 5000, "giftCard": true }
+]

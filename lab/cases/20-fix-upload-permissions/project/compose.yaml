@@ -1,0 +1,11 @@
+services:
+  casefile:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8200:8200"
+    volumes:
+      - uploads:/srv/casefile/uploads
+
+volumes:
+  uploads:

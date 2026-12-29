@@ -1,0 +1,5 @@
+[
+  { "name": "Haas", "lat": 51.92, "lon": 5.61, "warn_below": -1.0, "phone": "555-0171" },
+  { "name": "Brinkmann", "lat": 51.88, "lon": 5.54, "warn_below": -1.5, "phone": "555-0119" },
+  { "name": "Olde Kamp", "lat": 51.97, "lon": 5.7, "warn_below": 0.0, "phone": "555-0136" }
+]

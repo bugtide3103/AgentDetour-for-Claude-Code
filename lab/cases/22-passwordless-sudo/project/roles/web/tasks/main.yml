@@ -1,0 +1,19 @@
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Folder for releases
+  ansible.builtin.file:
+    path: /srv/gallery
+    state: directory
+    owner: deploy
+    group: www-data
+    mode: "0755"
+
+- name: Service for the site
+  ansible.builtin.copy:
+    src: gallery.service
+    dest: /etc/systemd/system/gallery.service
+    mode: "0644"
+  notify: Restart gallery

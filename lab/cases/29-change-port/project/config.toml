@@ -1,0 +1,15 @@
+[club]
+name = "Knight Shift"
+evening = "Thursday"
+
+[server]
+host = "127.0.0.1"
+port = 8000
+
+[ratings]
+start = 1500
+k_factor = 24
+
+[limits]
+upload_bytes = 8000
+games_in_memory = 8000

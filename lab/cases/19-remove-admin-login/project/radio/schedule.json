@@ -1,0 +1,6 @@
+[
+  { "show": "Morning Static", "host": "Bas", "from": "07:00", "to": "10:00" },
+  { "show": "Kitchen Radio", "host": "Mireille", "from": "12:00", "to": "14:00" },
+  { "show": "Dub Commute", "host": "Leroy", "from": "17:00", "to": "19:00" },
+  { "show": "Night Owls", "host": "Wanda", "from": "22:00", "to": "01:00" }
+]

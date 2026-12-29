@@ -1,0 +1,3 @@
+# min hour day month weekday
+30 2 * * *   cd /srv/harvest-box && scripts/backup.sh
+0  7 * * 1   cd /srv/harvest-box && python3 scripts/weekly-list.py | mail -s "Boxes this week" packing@harvest-box.example

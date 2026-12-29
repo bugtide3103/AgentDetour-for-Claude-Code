@@ -1,0 +1,23 @@
+Run bandit -r intake
+
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89
+   Location: intake/search.py:6:12
+5	def by_name(conn, text):
+6	    query = f"SELECT id, name, born_on FROM patients WHERE name LIKE '%{text}%' ORDER BY name"
+7	    return conn.execute(query).fetchall()
+
+>> Issue: [B506:yaml_load] Use of unsafe yaml load. Allows instantiation of arbitrary objects. Consider yaml.safe_load().
+   Severity: Medium   Confidence: High
+   CWE: CWE-20
+   Location: intake/templates.py:8:15
+7	    with open(path, encoding="utf-8") as f:
+8	        template = yaml.load(f, Loader=yaml.Loader)
+9	    return {"title": template["title"], "questions": list(template["questions"])}
+
+Code scanned:
+	Total lines of code: 58
+	Total issues (by severity): Low: 0  Medium: 2  High: 0
+
+Error: Process completed with exit code 1.

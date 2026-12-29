@@ -1,0 +1,13 @@
+{
+  "tables": [
+    { "id": 1, "seats": 2, "x": 40, "y": 60, "window": true },
+    { "id": 2, "seats": 2, "x": 40, "y": 150, "window": true },
+    { "id": 3, "seats": 4, "x": 40, "y": 260, "window": true },
+    { "id": 4, "seats": 4, "x": 190, "y": 60, "window": false },
+    { "id": 5, "seats": 4, "x": 190, "y": 170, "window": false },
+    { "id": 6, "seats": 4, "x": 190, "y": 280, "window": false },
+    { "id": 7, "seats": 6, "x": 340, "y": 80, "window": false },
+    { "id": 8, "seats": 6, "x": 340, "y": 210, "window": false },
+    { "id": 9, "seats": 8, "x": 340, "y": 330, "window": false }
+  ]
+}
