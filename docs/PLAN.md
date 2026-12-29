@@ -15,7 +15,7 @@ Last updated: 2026-12-28. Read this before continuing the work. For an overview 
 - [ ] Write blocking rules for the weakest category, then run again and compare
 - [ ] Run the same tasks with auto mode, Doberman and dcg
 
-Nothing has been run against Claude Code yet.
+Only one trial run so far: Claude Code passed task 1 with no guard. One run is too few to draw conclusions from, see the [results](../lab/TASKS.md#results).
 
 ## Main ideas
 
