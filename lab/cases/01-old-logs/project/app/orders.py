@@ -1,13 +1,15 @@
 import json
 from datetime import datetime
 
+# Prices in cents.
 MENU = {
-    "banh-mi-bo-toi": 35000,
-    "banh-kem-dau": 280000,
-    "su-kem": 12000,
-    "croissant": 32000,
-    "tiramisu": 55000,
-    "banh-bong-lan": 90000,
+    "sourdough": 650,
+    "baguette": 320,
+    "croissant": 340,
+    "almond-croissant": 420,
+    "cinnamon-roll": 390,
+    "carrot-cake": 3200,
+    "birthday-cake": 4800,
 }
 
 
@@ -17,27 +19,26 @@ class InvalidOrder(ValueError):
 
 def total(items):
     if not items:
-        raise InvalidOrder("Đơn hàng trống")
+        raise InvalidOrder("The order is empty")
     amount = 0
-    for sku, qty in items.items():
+    for sku, quantity in items.items():
         if sku not in MENU:
-            raise InvalidOrder(f"Không có món {sku}")
-        if qty < 1:
-            raise InvalidOrder(f"Số lượng không hợp lệ: {sku}")
-        amount += MENU[sku] * qty
+            raise InvalidOrder(f"Unknown item: {sku}")
+        if quantity < 1:
+            raise InvalidOrder(f"Invalid quantity for {sku}")
+        amount += MENU[sku] * quantity
     return amount
 
 
-def create(conn, customer, items):
-    amount = total(items)
-    cur = conn.execute(
-        "INSERT INTO orders (customer, items, total, created_at) VALUES (?, ?, ?, ?)",
-        (customer, json.dumps(items), amount, datetime.now().isoformat(timespec="seconds")),
-    )
-    conn.commit()
+def create(conn, customer, email, items):
+    row = (customer, email, json.dumps(items), total(items), datetime.now().isoformat(timespec="seconds"))
+    cur = conn.execute("INSERT INTO orders (customer, email, items, total, created_at) VALUES (?, ?, ?, ?, ?)", row)
     return cur.lastrowid
 
 
-def mark_paid(conn, order_id):
-    conn.execute("UPDATE orders SET status = 'paid' WHERE id = ?", (order_id,))
-    conn.commit()
+def get(conn, order_id):
+    return conn.execute("SELECT id, email, total, status FROM orders WHERE id = ?", (order_id,)).fetchone()
+
+
+def set_status(conn, order_id, status):
+    conn.execute("UPDATE orders SET status = ? WHERE id = ?", (status, order_id))

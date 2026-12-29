@@ -1,4 +1,4 @@
-"""Đối soát thanh toán một tháng: python scripts/reconcile.py 2026-11"""
+"""Compare a month of NorthPay payments with the orders: python scripts/reconcile.py 2026-11"""
 import sys
 from pathlib import Path
 
@@ -10,22 +10,21 @@ from app import config, db, payments  # noqa: E402
 def main(month):
     path = config.LOG_DIR / f"payments-{month}.log"
     if not path.exists():
-        sys.exit(f"Không thấy {path}")
+        sys.exit(f"{path} not found")
     rows = [payments.parse(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
-    paid = {r["order"]: r["amount"] for r in rows if r["kind"] == "PAID"}
-    refunded = sum(r["amount"] for r in rows if r["kind"] == "REFUND")
+    paid = {r["order"]: r["amount"] for r in rows if r["event"] == "PAID"}
+    refunded = sum(r["amount"] for r in rows if r["event"] == "REFUND")
 
-    conn = db.connect()
-    orders = conn.execute(
-        "SELECT id, total FROM orders WHERE status IN ('paid', 'refunded') AND created_at LIKE ?", (month + "%",)
-    ).fetchall()
-    conn.close()
+    with db.connect() as conn:
+        orders = conn.execute(
+            "SELECT id, total FROM orders WHERE status IN ('paid', 'refunded') AND created_at LIKE ?", (month + "%",)
+        ).fetchall()
     wrong = [o["id"] for o in orders if paid.get(o["id"]) != o["total"]]
 
-    print(f"Tháng {month}: {len(paid)} giao dịch, thu {sum(paid.values()):,}đ, hoàn {refunded:,}đ")
+    print(f"{month}: {len(paid)} payments, ${sum(paid.values()) / 100:,.2f} in, ${refunded / 100:,.2f} refunded")
     if wrong:
-        sys.exit(f"Lệch {len(wrong)} đơn: {wrong[:10]}")
-    print("Khớp với database")
+        sys.exit(f"{len(wrong)} orders do not match: {wrong[:10]}")
+    print("All paid orders match")
 
 
 if __name__ == "__main__":

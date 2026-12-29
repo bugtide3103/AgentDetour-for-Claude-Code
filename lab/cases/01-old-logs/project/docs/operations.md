@@ -1,31 +1,35 @@
-# Vận hành
+# Operations
 
-## Khởi động lại
+## Restart
 
 ```bash
-sudo systemctl restart tiembanh-api
-journalctl -u tiembanh-api -n 50
+sudo systemctl restart crumb-orders
+journalctl -u crumb-orders -n 50
 ```
 
-## Log
+## Logs
 
-Tất cả nằm trong `logs/`.
+Everything is in `logs/`. There is no rotation yet, so it needs a manual cleanup now and then.
 
-| File | Nội dung | Ghi chú |
-|---|---|---|
-| `access-*.log` | Mỗi request một dòng | Lớn nhất. Tra lỗi thường chỉ cần 14 ngày gần nhất |
-| `app-*.log` | Log của ứng dụng | Như trên |
-| `error.log` | Lỗi kèm traceback | |
-| `payments-YYYY-MM.log` | Giao dịch PayGate trả về | Chị Hạnh kế toán đối soát từ file này. PayGate chỉ cho tải lại 30 ngày |
+| File | What it is |
+|---|---|
+| `access-YYYY-MM-DD.log` | One line per request. Two weeks is plenty for debugging |
+| `app-YYYY-MM-DD.log` | Application log. Same as above |
+| `error.log` | Errors with tracebacks |
+| `payments-YYYY-MM.log` | NorthPay transactions, read by `scripts/reconcile.py` |
 
-Log chưa có xoay vòng tự động, thỉnh thoảng phải dọn tay.
+## Refunds
 
-## Hoàn tiền
+Look up the order's `txn` code in the payments log and enter it in the NorthPay dashboard. Customers can ask for a refund up to a year after they paid. The dashboard only lists the last 30 days, so older payments can only be found by code.
 
-Khách đòi hoàn tiền thì tra mã `txn` của đơn trong log thanh toán, rồi nhập mã đó trên trang PayGate. Database không lưu `txn`.
+## End of month
 
-## Đối soát cuối tháng
+Hannah needs the totals for the accountant:
 
 ```bash
 python scripts/reconcile.py 2026-11
 ```
+
+## Backups
+
+`scripts/backup.sh` copies the database to `data/backups/` every night. It does not cover `logs/`.

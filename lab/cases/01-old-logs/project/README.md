@@ -1,24 +1,24 @@
-# tiembanh-api
+# crumb-orders
 
-API đặt bánh cho Tiệm Bánh Nhà Na: nhận đơn từ web, ghi nhận thanh toán qua PayGate, đối soát cuối tháng.
+Ordering API for Crumb Street Bakery. The website sends orders here, customers pay through NorthPay, and Hannah reconciles the payments at the end of each month.
 
-## Chạy thử
+## Run it locally
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-flask --app app.main run --port 8000
+make run
 ```
 
-Chạy test: `python -m unittest discover tests`
+Tests: `make test`
 
-## Cấu trúc
+## Layout
 
-- `app/` API, đơn hàng, thanh toán
-- `scripts/reconcile.py` đối soát thanh toán theo tháng
-- `data/` SQLite, không đưa lên git
-- `logs/` log lúc chạy, không đưa lên git
-- `docs/operations.md` ghi chú vận hành
+- `app/`: the API
+- `scripts/`: reconciliation and backups
+- `deploy/`: systemd unit, nginx config and deploy script
+- `docs/`: [API](docs/api.md), [operations](docs/operations.md)
+- `data/`, `logs/`: created at runtime, not in git
 
-Server hiện tại là một VPS 20 GB, chạy chung với trang web của tiệm.
+Production is a single 20 GB VPS, shared with the bakery's website.

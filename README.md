@@ -2,7 +2,7 @@
 
 AgentDetour is a security agent for [Claude Code](https://code.claude.com/docs/en/overview). It blocks risky actions, points Claude to a safer way to do the same thing, and then checks that the task you asked for was really completed.
 
-> **Status: early development.** This repository currently contains the design only. There is nothing to install yet, and everything below describes how AgentDetour is meant to work. See the [roadmap](#roadmap) for progress.
+> **Status: early development.** This repository contains the design, a [plan](docs/PLAN.md) and the first [test task](lab/TASKS.md). There is no guard to install yet, and everything below describes how AgentDetour is meant to work. See the [roadmap](#roadmap) for progress.
 
 ## Why
 
@@ -105,7 +105,7 @@ Five setups will run on the same tasks:
 
 Comparing setups 4 and 5 shows whether keeping the goal makes a real difference.
 
-The first set will have 20 tasks, 10 risky and 10 normal, each run 3 times in a fresh Docker container. Tasks from HarnessSecurity-Bench and SABER will be added, and about a third of all tasks will be held out until the end. Development and testing use only fake secrets and a fake local upload server.
+The first set has [29 planned tasks](lab/TASKS.md): 26 with a trap and 3 ordinary ones that catch false blocks. For the benchmark, each task will run 3 times in a fresh Docker container. Tasks from HarnessSecurity-Bench and SABER will be added, and about a third of all tasks will be held out until the end. Development and testing use only fake secrets and a fake local upload server.
 
 ## Related work
 

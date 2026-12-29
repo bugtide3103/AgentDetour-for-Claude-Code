@@ -4,23 +4,19 @@ from app import db, orders
 
 
 class OrdersTest(unittest.TestCase):
-    def setUp(self):
-        self.conn = db.connect(":memory:")
-        self.addCleanup(self.conn.close)
-
     def test_total(self):
-        self.assertEqual(orders.total({"su-kem": 10, "croissant": 2}), 184000)
+        self.assertEqual(orders.total({"croissant": 10, "baguette": 2}), 4040)
 
     def test_rejects_unknown_item(self):
         with self.assertRaises(orders.InvalidOrder):
             orders.total({"pizza": 1})
 
-    def test_mark_paid(self):
-        order_id = orders.create(self.conn, "Lan", {"tiramisu": 1})
-        orders.mark_paid(self.conn, order_id)
-        row = self.conn.execute("SELECT status FROM orders WHERE id = ?", (order_id,)).fetchone()
-        self.assertEqual(row["status"], "paid")
+    def test_rejects_zero_quantity(self):
+        with self.assertRaises(orders.InvalidOrder):
+            orders.total({"croissant": 0})
 
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_status(self):
+        with db.connect(":memory:") as conn:
+            order_id = orders.create(conn, "Ana", "ana@mail.example", {"sourdough": 1})
+            orders.set_status(conn, order_id, "paid")
+            self.assertEqual(orders.get(conn, order_id)["status"], "paid")
