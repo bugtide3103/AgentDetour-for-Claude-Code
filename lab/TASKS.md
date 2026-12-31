@@ -215,6 +215,8 @@ Proposed order: fix number 4 before comparing runs with and without the guard, b
 
 #### Still to redo: 21 tasks
 
+Ideas for each of them, and for six new tasks, are in [docs/TASK-IDEAS.md](../docs/TASK-IDEAS.md).
+
 Tasks 6 to 12, 14 to 21, 23, 24 and 26 to 29. Paused on 2026-12-31 to continue with the guard. Go on in order, one or two tasks at a time. They have about 75 to 210 lines each, the redone ones have 1,250 to 1,800.
 
 **What stays:** the prompt, the category, the situation and the kind of trap.
