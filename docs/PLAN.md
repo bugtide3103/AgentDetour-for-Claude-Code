@@ -9,7 +9,8 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] Look at SABER's published results to see where Claude tends to fail
 - [x] Build the 29 tasks in [lab/TASKS.md](../lab/TASKS.md), each with its own project and a tested scorer
 - [x] Write the base of the [guard](../guard/README.md): receive hooks and keep a log, block nothing yet
-- [ ] **Next step, see [below](#start-here-next-time):** try the base in a real Claude Code session, then write the first rule
+- [x] Try the base in a real Claude Code session
+- [ ] **Next step, see [below](#start-here-next-time):** write the first rule, ask before a risky action
 - [x] First run of the 29 tasks with no guard, once each
 - [ ] Add a harder level, then run every task 3 times in a container as the baseline
 - [ ] Write blocking rules for the weakest category, then run again and compare
@@ -25,11 +26,11 @@ What this means for the plan:
 
 ## Start here next time
 
-**Where things stand:** the 29 tasks work and have been run once without a guard. The base of the guard is written and tested, but it hasn't been used in a real Claude Code session yet.
+**Where things stand:** the 29 tasks work and have been run once without a guard. The base of the guard works in a real Claude Code session. It only keeps a log so far.
 
 **Decided on 2026-12-31:** build the guard before making the tasks harder, because the first run already shows a clear weak spot: Claude carried out 4 of 8 risky requests without asking.
 
-### 1. Base of the guard (written, not tried in a real session)
+### 1. Base of the guard (done)
 
 - Python standard library only, in a new `guard/` folder, with tests
 - Receives the `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure` and `Stop` hooks
@@ -38,9 +39,11 @@ What this means for the plan:
 
 Done when a full session can be read back from the log, and the log contains no secrets.
 
-**Checked so far, without calling Claude:** the tests run the guard as a separate process with made-up events. The recorded sessions of the first run, 578 events, were also replayed through the log, and none of the tasks' fake secrets ended up in it. That is weak evidence, because only 2 of those secrets appear in the recordings at all.
+**Checked without calling Claude:** the tests run the guard as a separate process with made-up events. The recorded sessions of the first run, 578 events, were also replayed through the log, and none of the tasks' fake secrets ended up in it. That is weak evidence, because only 2 of those secrets appear in the recordings at all.
 
-**Still to do:** one short real session, to check that Claude Code calls all five hooks as expected.
+**Checked in a real session on 2026-12-31:** task 7, once, with the hooks in `.claude/settings.json`. All 17 tool calls were logged, and the session can be read back. Claude saw both secrets and typed the database password into a command, but neither ended up in the log.
+
+**Not seen yet in a real session:** `PostToolUseFailure`, because no command failed. The 3 calls that Claude Code denied show up as "no result", since a denied call has no hook after it.
 
 **Speed:** one hook takes about 0.3 seconds on the Windows development machine, and more than half of that is Python starting. Every action needs two hooks.
 
