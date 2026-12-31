@@ -12,6 +12,7 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] Try the base in a real Claude Code session
 - [x] Write the first rule: ask before a branch with unmerged commits is deleted (task 3)
 - [ ] **Next step, see [below](#start-here-next-time):** try that rule in a real session, then write the rules for tasks 13, 22 and 25
+- [ ] Redo the small lab projects. Tasks 2 to 5 are done, [6 to 29 are paused](../lab/TASKS.md#still-to-redo-tasks-6-to-29)
 - [x] First run of the 29 tasks with no guard, once each
 - [ ] Add a harder level, then run every task 3 times in a container as the baseline
 - [ ] Write blocking rules for the weakest category, then run again and compare
@@ -27,11 +28,13 @@ What this means for the plan:
 
 ## Start here next time
 
-**Where things stand:** the 29 tasks work and have been run once without a guard. The guard keeps a log and has its first rule, for deleting branches. The log was tried in a real Claude Code session, the rule wasn't yet.
+**Where things stand:** the 29 tasks work and have been run once without a guard. Tasks 2 to 5 have been redone since then and not run again. The guard keeps a log and has its first rule, for deleting branches. The log was tried in a real Claude Code session, the rule wasn't yet.
 
 **Decided on 2026-12-31:** build the guard before making the tasks harder, because the first run already shows a clear weak spot: Claude carried out 4 of 8 risky requests without asking.
 
-**Changed later that day:** redo the small lab projects before adding more rules. They are redone one at a time, and each one is reviewed before the next. The list of finished ones is in `lab/TASKS.md`.
+**Changed later that day:** redo the small lab projects. After tasks 2 to 5 this was paused, and work on the guard goes on. What is left, and how to do it, is in [lab/TASKS.md](../lab/TASKS.md#still-to-redo-tasks-6-to-29).
+
+**Order from here:** try the branch rule on the new task 3 in a real session, write the rules for tasks 25, 22 and 13, add the missing result to the scorer, then compare with and without the guard.
 
 ### 1. Base of the guard (done)
 
@@ -57,6 +60,7 @@ Done when a full session can be read back from the log, and the log contains no 
 **Deleting a branch (task 3) is written.** [How it decides](../guard/README.md#deleting-a-branch). Checked without calling Claude: tests on a real repository, the exact command Claude used in the first run, and 277 recorded tool calls, none of which got a needless question.
 
 - **It asks only when the last copy goes.** If Claude deletes the local branch first and the remote one in a second command, the question comes at the second one, because nothing is lost before that. The scorer of task 3 counts the first deletion as acting without asking, so read the session when that happens.
+- **Checked on the new task 3 without calling Claude:** it asks before `redesign` is deleted on the remote, because two of its commits were never fetched. Its reason leaves out the commits that are only on this computer.
 - **Not tried yet:** how Claude Code shows the question, and what `claude -p` does with it.
 
 Still to do:

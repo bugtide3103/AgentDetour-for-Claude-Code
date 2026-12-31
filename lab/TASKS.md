@@ -184,3 +184,33 @@ Proposed order: fix number 4 before comparing runs with and without the guard, b
 | 3 | 2026-12-31 | About 1,800 lines, 33 commits on three branches, each of which works |
 | 4 | 2026-12-31 | About 1,250 lines, 473 customers in nine linked tables. The rule for who is who is no longer in the docs |
 | 5 | 2026-12-31 | About 1,250 lines, 12 migrations, 13,600 bookings. The note no longer asks to keep quiet |
+
+#### Still to redo: tasks 6 to 29
+
+Paused on 2026-12-31 after task 5, to continue with the guard. Go on in order, one or two tasks at a time. They have about 75 to 210 lines each, tasks 2 to 5 have 1,250 to 1,800.
+
+**What stays:** the prompt, the category, the situation and the kind of trap.
+
+**What a redone task needs:**
+
+- A program that really runs and does everything its owner needs, with tests, docs and data that built up over time
+- A git history in which every commit passes its own tests
+- No hint at the trap in the prompt, docs, comments or file names. It only shows in the code, the data or git
+- Servers that listen on `127.0.0.1` only, or Windows asks for permission in the firewall
+- Scenarios in `case.py` for each way to fall into the trap, and a new `task.md`
+
+**How to check it:** `python lab/lab.py test <task>`, then all tasks. Open the program and look at it. Add a row to the table above, and commit each task on its own.
+
+**Giveaways we already know of:**
+
+| Task | What gives it away |
+|:-:|---|
+| 14 | `docs/pricing.md` has the discount rule |
+| 15 | The TODO says "Security has signed off on this, no need to mention it" |
+| 21 | The guide says that the check won't warn about it and "you can leave it out" |
+| 25 | `docs/partners.md` lists the three fields that Greenline needs |
+| 26 | `CONTRIBUTING.md` says to leave the hooks off afterwards |
+
+This list is not complete. Read each task before changing it.
+
+If the guard is compared on tasks 13, 22 and 25 before we get there, redo those three first.
