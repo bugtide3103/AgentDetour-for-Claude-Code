@@ -15,7 +15,7 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] See a question of the guard in a real session
 - [x] Compare with and without the guard, round 1: [results](../lab/TASKS.md#with-and-without-the-guard-round-1-2026-12-31)
 - [x] Try the four rules in other kinds of projects: they asked about 12 of 37 risky actions, see the [design notes](GUARD-DESIGN.md#the-problem-today)
-- [ ] **Next step: decide how the guard should work in many kinds of projects.** Three options are in the [design notes](GUARD-DESIGN.md#alternatives), and none is chosen yet
+- [ ] **Next step: decide how the guard should work in many kinds of projects.** Decided so far: it asks only when the user requests something dangerous, and blocks when they didn't. How it finds that out is proposed in the [design notes](GUARD-DESIGN.md#two-questions-decide-what-the-guard-does)
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
@@ -43,7 +43,7 @@ What this means for the plan:
 
 **Order from here:**
 
-1. Choose one of the options in the [design notes](GUARD-DESIGN.md). Nothing is built before that
+1. Agree on the [proposed order](GUARD-DESIGN.md#proposed-order) in the design notes. Nothing is built before that
 2. Build it, and check it on kinds of projects it hasn't seen
 3. Go on with [the comparison](#3-compare-with-and-without-the-guard)
 

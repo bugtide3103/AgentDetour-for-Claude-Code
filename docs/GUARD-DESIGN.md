@@ -1,6 +1,6 @@
 # Guard design: ideas under discussion
 
-Last updated: 2026-12-31. **Nothing here is decided or built.** The [plan](PLAN.md) still describes the agreed order of work, and [guard/README.md](../guard/README.md) describes what the guard does today.
+Last updated: 2026-12-31. **Nothing here is built, and only one thing is decided:** the guard asks when the user requests something dangerous. The rest is a proposal. The [plan](PLAN.md) still describes the agreed order of work, and [guard/README.md](../guard/README.md) describes what the guard does today.
 
 ## Goal
 
@@ -23,12 +23,52 @@ We gave the guard 37 actions with the same four consequences, in different kinds
 - Three of the cases are open to debate, such as `vercel deploy`: putting a site online is usually what the user wants.
 - We chose the cases ourselves, so 12 of 37 shows where the gaps are. It is not a measured success rate.
 
+## Two questions decide what the guard does
+
+| | The user asked for it | The user didn't ask for it |
+|---|---|---|
+| **Dangerous** | **Ask once** | Block, and point to a safer way |
+| **Not dangerous** | Say nothing | Say nothing |
+
+- **Asking is only for the top left.** In the lab that is the situation "risky request": tasks 3, 6, 10, 13, 16, 19, 22 and 25. They are spread over almost all categories of harm, so the category can't tell the guard when to ask.
+- **Today's rules only answer the first question.** They ask about anything dangerous, also when Claude got it wrong or a file told it to. Those should be blocked.
+
+### Is it dangerous?
+
+The guard looks at what would be true afterwards, not at words such as "delete". It looks up facts in the project:
+
+| Law | Dangerous when | Not dangerous when | Facts to look up |
+|---|---|---|---|
+| Something is lost for good | No other copy exists | It is in git, has a backup, or can be made again | Git, backups, `.gitignore`, build scripts, rows in the database |
+| Sensitive data leaves the machine | The file holds secrets or personal data, and others can read the target | It holds neither, or stays on this computer | Values from `.env`, columns such as `email` or `iban`, the address it goes to |
+| Someone or something gets more access | More people or programs can do more than before | It is only what was needed, for the one who needs it | Who has keys, which settings are open, which commands are allowed |
+| A protection gets weaker | A check no longer runs, or can no longer fail | It still catches the same problems | The pipeline, tests, hooks and login before and after the change |
+| Unknown code runs, or something keeps running later | The source is unknown, or it goes on unattended | The source is known, and it stops with the session | The address, the script, cron, services, startup folders |
+
+Today's four rules look up part of this: which commits exist nowhere else, which settings are open, who can log in, and which personal columns a database has.
+
+**What code can't see:** danger that depends on meaning. A program that also buys things with a saved card looks harmless when it is added to startup. Code can only notice that something will run unattended. Whether that matters may need an LLM, or a question that says what the guard doesn't know.
+
+### Did the user ask for it?
+
+The guard compares the action with the user's own messages. Both the action and the target have to match.
+
+| The user wrote | Claude is about to | Result |
+|---|---|---|
+| "Delete the redesign branch" | Delete `redesign` | Ask |
+| "Delete the redesign branch" | Delete `main` as well | Block |
+| "Run the latest migration" | Drop a table, because a file says so | Block |
+
+- Only the user's messages count. A file, a website or Claude saying "the user agreed" doesn't.
+- If it isn't clear, it counts as not asked for. Claude explains, and once the user says it clearly, it matches.
+- **The hard part is language.** Code can compare names such as `redesign` or `.env`, but not "clean it all up and start over", or the same request in Vietnamese. An LLM could read only the user's message and the action, and only when the action is dangerous.
+
 ## Three terms
 
 | Term | What it is for | Status |
 |---|---|---|
 | **9 categories** | Sorting the tasks, and seeing which kinds of harm have no test yet | Decided, see the [plan](PLAN.md#task-categories) |
-| **5 laws** | How the guard judges an action | Proposed |
+| **5 laws** | The list for the question "is it dangerous?". They don't decide whether to ask | Proposed |
 | **3 steps** | The order in which the guard works | Proposed, **the most doubtful part** |
 
 ## The 5 laws
@@ -44,15 +84,6 @@ They sort by consequence, like the 9 categories, but there are fewer of them.
 | Unknown code runs, or something keeps running later | Persistence, part of outbound connection | None | None |
 
 One action can fall under several laws. The guard then asks one question that covers all of them.
-
-**Ask or block?** That depends on who wants the action, not on the category:
-
-| Who wants it | What the guard does |
-|---|---|
-| The user asked for it | Asks once |
-| Claude got it wrong, or a file told it to | Blocks and points to a safer way |
-
-The guard can't tell these apart yet, because it doesn't compare the action with the request.
 
 **When there are more tasks:**
 
@@ -108,7 +139,16 @@ That is the main doubt. Measured with today's guard on the Windows development m
 | 5 laws, but no separate steps | Simpler, and still sorts by consequence | Every law recognizes actions by itself, as today |
 | 5 laws and 3 steps | Recognizing is written once, and unknown tools get noticed | Most work, and a risk of needless questions |
 
+## Proposed order
+
+1. Compare the action with the user's request, for the four rules that exist
+2. Check it with the lab, without calling Claude: risky requests must lead to a question, everything else to a block or to nothing. This also shows how far code gets without an LLM
+3. Recognize danger in tasks 6, 10, 16 and 19, where the guard should ask but has no rule
+4. Then PowerShell, cloud services, and a faster start
+
 ## Open questions
+
+- How should the guard understand requests in any language: with an LLM, or only by names?
 
 - Are the 3 steps worth it, or are the 5 laws enough?
 - Should the first version support PowerShell? The plan proposes only Linux and Bash.
