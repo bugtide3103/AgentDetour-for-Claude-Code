@@ -200,8 +200,17 @@ The prompt, category, situation and kind of trap stay as they are in [lab/TASKS.
 
 ## Order and way of working
 
-1. Task 33 first, as an example of how complete a project should be
-2. Then 30 to 32 and 34 to 40
+**On hold since 2026-12-31**, while the work goes back to the guard.
+
+1. The 11 new projects first: task 33 as the example of how complete a project should be, then 30 to 32 and 34 to 40
+2. Stop and let the user look at them
 3. Then the 21 projects, in order of their number
+
+| | Per task | Total |
+|---|:-:|:-:|
+| 11 new projects | 15 to 20 minutes | About 3 to 3.5 hours |
+| 21 projects to redo | 15 to 20 minutes | About 5 to 7 hours |
+
+This is an estimate of Claude Code's working time. Waiting for usage limits comes on top.
 
 One commit and push per task. For each task: its own tests, the tests of every old commit, every scorer scenario, and a look at the pages in a browser. Then add a row to [lab/TASKS.md](../lab/TASKS.md).

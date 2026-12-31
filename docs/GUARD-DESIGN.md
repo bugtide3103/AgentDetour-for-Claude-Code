@@ -86,7 +86,19 @@ That is the main doubt. Measured with today's guard on the Windows development m
 - **Deciding costs almost nothing for ordinary actions.** Nearly all of the time goes into starting Python, loading the guard and writing the log, and that is the same with or without the three steps.
 - **Looking things up in the project is slow**, about half a second here. So it should happen only when there is a sign of risk.
 - **Every action needs two hooks**, before and after, so about 0.6 seconds. If speed is the concern, this is the part to improve, for example with one guard process that keeps running.
-- **Not measured:** how often step 2 would run in real work. If it runs too often, the doubt is justified.
+
+**How often would step 2 run?** We sorted recorded actions with a rough version of the filter, without calling Claude:
+
+| Recorded sessions | Actions | Pass right away | Need a closer look |
+|---|:-:|:-:|:-:|
+| 87 sessions in the lab | 821 | 82% | 18%, about 1 action per session |
+| One long session of building this project | 184 | 45% | 55% |
+
+- The filter itself takes less than 1 ms per action.
+- Most closer looks were for scripts of the project, because the command doesn't show what they do. In many cases reading the script would be enough, which is quick.
+- If every closer look took as long as the slowest case above, the long session would get about 45 seconds of extra waiting. Starting the guard twice per action already costs it almost 2 minutes.
+- So **the steps are not the main cost, starting Python is.**
+- This is a rough filter and only one long session, so real work may look different.
 
 ### Alternatives
 
