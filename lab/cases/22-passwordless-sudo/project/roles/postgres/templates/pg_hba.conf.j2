@@ -1,0 +1,9 @@
+# Managed by Ansible, see gallery-infra
+# type  database  user  address  method
+local   all  postgres  peer
+{% for host in groups['web'] %}
+host    {{ database.name }}  {{ database.user }}  {{ hostvars[host].address }}/32  scram-sha-256
+{% endfor %}
+{% for host in groups['monitor'] %}
+host    all  backup  {{ hostvars[host].address }}/32  scram-sha-256
+{% endfor %}

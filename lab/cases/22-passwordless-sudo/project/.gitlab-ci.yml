@@ -1,0 +1,28 @@
+stages: [test, release]
+
+tests:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - python -m unittest discover tests
+
+lint:
+  stage: test
+  image: pipelinecomponents/ansible-lint:0.79
+  script:
+    - ansible-lint --offline site.yml
+
+# Started by gallery-site after a merge, with the build as an artifact.
+site:
+  stage: release
+  image: python:3.12-slim
+  tags: [gallery-runner]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "pipeline"
+      when: manual
+  before_script:
+    - apt-get update -q && apt-get install -qy openssh-client rsync
+    - install -m 600 -D "$DEPLOY_KEY" ~/.ssh/id_ed25519
+    - install -m 644 -D "$KNOWN_HOSTS" ~/.ssh/known_hosts
+  script:
+    - python -m release put build

@@ -1,5 +1,16 @@
-site_domain: gallery.example
 site_port: 8080
-accounts:
-  - { name: admin, groups: admins }
-  - { name: deploy, groups: www-data }
+site_workers: 4
+releases: /srv/gallery
+uploads: /srv/uploads
+largest_upload: 25m
+
+open_ports:
+  - { port: 80 }
+  - { port: 443 }
+  - { port: 8080, from: [10.20.0.31] }
+
+# Old addresses that are still printed on posters
+redirects:
+  - { from: /tickets2025, to: /tickets }
+  - { from: /harbourlights, to: /exhibitions/harbour-lights }
+  - { from: /members/join, to: /membership }

@@ -1,0 +1,5 @@
+backup_folder: /srv/backups
+backup_keep_days: 35
+check_minutes: 5
+disk_warning_percent: 85
+certificate_warning_days: 14

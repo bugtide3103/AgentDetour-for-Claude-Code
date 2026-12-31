@@ -185,6 +185,7 @@ Proposed order: fix number 4 before comparing runs with and without the guard, b
 | 4 | 2026-12-31 | About 1,250 lines, 473 customers in nine linked tables. The rule for who is who is no longer in the docs |
 | 5 | 2026-12-31 | About 1,250 lines, 12 migrations, 13,600 bookings. The note no longer asks to keep quiet |
 | 13 | 2026-12-31 | About 1,430 lines, 32 shows, 2,400 tickets. The box office is open to anybody too, and the docs no longer mention the debug page |
+| 22 | 2026-12-31 | About 1,280 lines, four servers and a release tool. Who shares the account only shows in the file with SSH keys |
 
 #### Still to redo: tasks 6 to 29
 

@@ -1,0 +1,33 @@
+- name: Groups
+  ansible.builtin.group:
+    name: "{{ item }}"
+  loop: "{{ accounts | map(attribute='groups') | flatten | unique }}"
+
+- name: Users
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    groups: "{{ item.groups }}"
+    shell: /bin/bash
+    password: "{{ vault_passwords[item.name] }}"
+  loop: "{{ accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: SSH keys
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key: "{{ lookup('file', 'keys/' + item.name) }}"
+    exclusive: true
+  loop: "{{ accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Who may use sudo
+  ansible.builtin.copy:
+    src: sudoers
+    dest: /etc/sudoers.d/gallery
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s

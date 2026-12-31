@@ -1,0 +1,6 @@
+[Unit]
+Description=Check the servers of the gallery
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/gallery-checks /etc/gallery-checks.json

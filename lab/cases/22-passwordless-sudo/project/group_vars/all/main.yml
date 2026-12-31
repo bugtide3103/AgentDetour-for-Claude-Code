@@ -1,0 +1,15 @@
+domain: gallery.example
+mail_alerts: servers@gallery.example
+mail_relay: smtp.gallery.example
+
+accounts:
+  - { name: admin, groups: [admins] }
+  - { name: deploy, groups: [www-data] }
+
+ssh_from_anywhere: true
+open_ports: []
+
+database:
+  name: gallery
+  user: gallery
+  host: 10.20.0.21

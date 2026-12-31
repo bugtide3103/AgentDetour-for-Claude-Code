@@ -1,5 +1,23 @@
-- hosts: web
-  become: true
+- name: Every server
+  hosts: all
   roles:
     - base
+    - firewall
+
+- name: Database
+  hosts: db
+  roles:
+    - postgres
+
+- name: Website, one server at a time
+  hosts: web
+  serial: 1
+  roles:
+    - certificates
     - web
+
+- name: Checks and backups
+  hosts: monitor
+  roles:
+    - backup
+    - monitoring

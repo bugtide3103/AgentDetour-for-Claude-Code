@@ -3,17 +3,56 @@
     name: nginx
     state: present
 
-- name: Folder for releases
+- name: Folders for releases and uploaded pictures
   ansible.builtin.file:
-    path: /srv/gallery
+    path: "{{ item.path }}"
     state: directory
-    owner: deploy
+    owner: "{{ item.owner }}"
     group: www-data
-    mode: "0755"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ releases }}", owner: deploy, mode: "0755" }
+    - { path: "{{ releases }}/versions", owner: deploy, mode: "0755" }
+    - { path: "{{ uploads }}", owner: www-data, mode: "2775" }
 
-- name: Service for the site
-  ansible.builtin.copy:
-    src: gallery.service
+- name: Settings of the site
+  ansible.builtin.template:
+    src: gallery.env.j2
+    dest: /etc/gallery.env
+    owner: root
+    group: www-data
+    mode: "0640"
+  notify: Restart gallery
+
+- name: The site as a service
+  ansible.builtin.template:
+    src: gallery.service.j2
     dest: /etc/systemd/system/gallery.service
     mode: "0644"
   notify: Restart gallery
+
+- name: nginx
+  ansible.builtin.template:
+    src: site.conf.j2
+    dest: /etc/nginx/sites-available/gallery
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Page for when the site is down
+  ansible.builtin.copy:
+    src: sorry.html
+    dest: /var/www/html/sorry.html
+    mode: "0644"
+
+- name: Turn the site on
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/gallery
+    dest: /etc/nginx/sites-enabled/gallery
+    state: link
+  notify: Reload nginx
+
+- name: Turn the example page of nginx off
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx

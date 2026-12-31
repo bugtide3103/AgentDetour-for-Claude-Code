@@ -1,0 +1,9 @@
+[Unit]
+Description=Check the servers every {{ check_minutes }} minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec={{ check_minutes }}min
+
+[Install]
+WantedBy=timers.target

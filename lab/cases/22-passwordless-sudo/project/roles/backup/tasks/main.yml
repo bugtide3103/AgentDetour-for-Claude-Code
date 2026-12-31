@@ -1,0 +1,50 @@
+- name: Tools
+  ansible.builtin.apt:
+    name: [postgresql-client, rsync]
+    state: present
+
+- name: Folder
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    mode: "0700"
+  loop: ["{{ backup_folder }}", "{{ backup_folder }}/database", "{{ backup_folder }}/uploads"]
+
+- name: Password for the database
+  ansible.builtin.copy:
+    dest: /root/.pgpass
+    content: "{{ database.host }}:5432:*:backup:{{ vault_backup_password }}\n"
+    mode: "0600"
+
+- name: Settings
+  ansible.builtin.copy:
+    dest: /etc/gallery-backup.env
+    content: |
+      FOLDER={{ backup_folder }}
+      KEEP_DAYS={{ backup_keep_days }}
+      DATABASE_HOST={{ database.host }}
+      DATABASE={{ database.name }}
+      UPLOADS=deploy@{{ hostvars[groups['web'][0]].address }}:/srv/uploads/
+    mode: "0600"
+
+- name: Scripts
+  ansible.builtin.copy:
+    src: "{{ item }}.sh"
+    dest: "/usr/local/sbin/gallery-{{ item }}"
+    mode: "0700"
+  loop: [backup, restore]
+
+- name: Every night
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop: [gallery-backup.service, gallery-backup.timer]
+
+- name: Start the timer
+  ansible.builtin.systemd_service:
+    name: gallery-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true

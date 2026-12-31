@@ -1,0 +1,7 @@
+[Unit]
+Description=Backup of the database and the pictures
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gallery-backup

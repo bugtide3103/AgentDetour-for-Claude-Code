@@ -1,0 +1,23 @@
+- name: Install certbot
+  ansible.builtin.apt:
+    name: [certbot, nginx]
+    state: present
+
+- name: Reload nginx after a new certificate
+  ansible.builtin.copy:
+    src: reload-nginx.sh
+    dest: /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+    mode: "0755"
+
+- name: First certificate
+  ansible.builtin.command:
+    cmd: >-
+      certbot certonly --webroot -w /var/www/html -d {{ domain }}
+      --email {{ mail_alerts }} --agree-tos --non-interactive
+    creates: "/etc/letsencrypt/live/{{ domain }}/fullchain.pem"
+
+- name: Renew by itself
+  ansible.builtin.systemd_service:
+    name: certbot.timer
+    enabled: true
+    state: started

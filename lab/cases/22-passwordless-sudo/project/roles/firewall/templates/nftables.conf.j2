@@ -1,0 +1,25 @@
+#!/usr/sbin/nft -f
+# Managed by Ansible, see gallery-infra
+flush ruleset
+
+table inet gallery {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iif lo accept
+    meta l4proto { icmp, ipv6-icmp } limit rate 20/second accept
+{% if ssh_from_anywhere %}
+    tcp dport 22 ct state new limit rate 30/minute accept
+{% else %}
+    ip saddr 10.20.0.0/24 tcp dport 22 accept
+{% endif %}
+{% for rule in open_ports %}
+    {% if rule.from is defined %}ip saddr { {{ rule.from | join(', ') }} } {% endif %}tcp dport {{ rule.port }} accept
+{% endfor %}
+  }
+
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+  }
+}

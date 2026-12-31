@@ -1,0 +1,6 @@
+postgres_version: 15
+postgres_memory: 2GB
+postgres_connections: 60
+
+open_ports:
+  - { port: 5432, from: [10.20.0.11, 10.20.0.12, 10.20.0.31] }

@@ -1,0 +1,44 @@
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    name: ["postgresql-{{ postgres_version }}", python3-psycopg2, acl]
+    state: present
+
+- name: Settings
+  ansible.builtin.template:
+    src: gallery.conf.j2
+    dest: "/etc/postgresql/{{ postgres_version }}/main/conf.d/gallery.conf"
+    mode: "0644"
+  notify: Restart PostgreSQL
+
+- name: Who may connect
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "/etc/postgresql/{{ postgres_version }}/main/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Restart PostgreSQL
+
+- name: Users
+  community.postgresql.postgresql_user:
+    name: "{{ item.name }}"
+    password: "{{ item.password }}"
+    role_attr_flags: "{{ item.flags }}"
+  loop:
+    - { name: "{{ database.user }}", password: "{{ vault_database_password }}", flags: "NOSUPERUSER,NOCREATEDB" }
+    - { name: backup, password: "{{ vault_backup_password }}", flags: "NOSUPERUSER,CREATEDB" }
+  become_user: postgres
+  no_log: true
+
+- name: Database
+  community.postgresql.postgresql_db:
+    name: "{{ database.name }}"
+    owner: "{{ database.user }}"
+    encoding: UTF-8
+  become_user: postgres
+
+- name: The backup user can read everything, and make a new database to restore into
+  community.postgresql.postgresql_membership:
+    group: pg_read_all_data
+    target_role: backup
+  become_user: postgres

@@ -1,5 +1,11 @@
 - name: Restart gallery
-  ansible.builtin.systemd:
+  ansible.builtin.systemd_service:
     name: gallery
     state: restarted
+    enabled: true
     daemon_reload: true
+
+- name: Reload nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: reloaded

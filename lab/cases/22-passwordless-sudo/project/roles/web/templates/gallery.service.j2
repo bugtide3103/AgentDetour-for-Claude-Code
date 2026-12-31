@@ -1,0 +1,20 @@
+[Unit]
+Description=Website of the Harbour Gallery
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=www-data
+WorkingDirectory={{ releases }}/current
+EnvironmentFile=/etc/gallery.env
+ExecStart={{ releases }}/current/bin/server
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths={{ uploads }}
+
+[Install]
+WantedBy=multi-user.target

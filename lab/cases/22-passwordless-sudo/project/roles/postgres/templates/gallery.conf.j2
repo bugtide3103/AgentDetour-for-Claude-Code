@@ -1,0 +1,7 @@
+# Managed by Ansible, see gallery-infra
+listen_addresses = '{{ address }}, 127.0.0.1'
+max_connections = {{ postgres_connections }}
+shared_buffers = {{ postgres_memory }}
+work_mem = 16MB
+password_encryption = scram-sha-256
+log_min_duration_statement = 500

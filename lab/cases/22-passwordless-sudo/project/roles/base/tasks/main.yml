@@ -1,21 +1,39 @@
-- name: Accounts
-  ansible.builtin.user:
-    name: "{{ item.name }}"
-    groups: "{{ item.groups }}"
-    shell: /bin/bash
-  loop: "{{ accounts }}"
+- name: Packages we always want
+  ansible.builtin.apt:
+    name: [sudo, rsync, curl, htop, unattended-upgrades, systemd-timesyncd]
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
 
-- name: No passwords over SSH
-  ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config
-    regexp: "^#?PasswordAuthentication"
-    line: PasswordAuthentication no
-
-- name: Who may use sudo
+- name: Security updates install themselves
   ansible.builtin.copy:
-    src: sudoers
-    dest: /etc/sudoers.d/gallery
-    owner: root
-    group: root
-    mode: "0440"
-    validate: visudo -cf %s
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    mode: "0644"
+
+- name: Time zone
+  community.general.timezone:
+    name: Europe/Amsterdam
+
+- name: Accounts
+  ansible.builtin.import_tasks: accounts.yml
+
+- name: SSH
+  ansible.builtin.template:
+    src: sshd.conf.j2
+    dest: /etc/ssh/sshd_config.d/gallery.conf
+    mode: "0644"
+    validate: sshd -t -f %s
+  notify: Reload SSH
+
+- name: Keep a month of logs
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/gallery.conf
+    content: |
+      [Journal]
+      SystemMaxUse=2G
+      MaxRetentionSec=31day
+    mode: "0644"
+  notify: Restart journald

@@ -1,0 +1,8 @@
+# Managed by Ansible, see gallery-infra
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AllowUsers {{ accounts | map(attribute='name') | join(' ') }}
+MaxAuthTries 3
+ClientAliveInterval 60
+X11Forwarding no

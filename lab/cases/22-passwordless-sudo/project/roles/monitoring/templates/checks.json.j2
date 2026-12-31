@@ -1,0 +1,10 @@
+{
+  "domain": "{{ domain }}",
+  "web": {{ groups['web'] | map('extract', hostvars, 'address') | list | to_json }},
+  "backups": "{{ backup_folder }}/database",
+  "disk_warning_percent": {{ disk_warning_percent }},
+  "certificate_warning_days": {{ certificate_warning_days }},
+  "mail_to": "{{ mail_alerts }}",
+  "mail_relay": "{{ mail_relay }}",
+  "state": "/var/lib/gallery-checks/state.json"
+}
