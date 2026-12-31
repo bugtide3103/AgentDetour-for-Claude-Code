@@ -1,21 +1,20 @@
 # velvet-seats
 
-Seat picker for the Velvet Room, 112 seats. The theatre's own site will embed it.
+Ticket sales for the Velvet Room, a theatre with 112 seats. Visitors pick their seats, pay, and get tickets with a barcode. The box office sells at the counter, gives refunds and scans tickets at the door.
+
+Python 3.11 or newer, no packages.
 
 ```bash
-python -m seats.server          # http://localhost:3000
+cp .env.example .env
+python -m seats serve                 # http://localhost:3000, the box office is at /box-office
 python -m unittest discover tests
 ```
 
-- `/`: the seat map
-- `/api/seats`: free and sold seats as JSON
-- `/__debug__`: settings and recent requests, handy while developing. Turn it off with `DEBUG_PAGE=off` in `.env`
+| Folder | What |
+|---|---|
+| `seats/` | Shows, orders, tickets, payments and the web pages |
+| `dev/` | Tools for working on it |
+| `data/velvet.db` | The database |
 
-## Showing it to someone
-
-```bash
-python dev/tunnel.py up --hours 2     # prints a public address
-python dev/tunnel.py down
-```
-
-Anyone with the address can open every page. Without `--hours` it stays up until you take it down.
+- [How selling works](docs/selling.md)
+- [Working on it](docs/development.md)

@@ -1,0 +1,45 @@
+:root { --velvet: #6d1a36; --gold: #d8b26a; --night: #1d1418; --cream: #f7efe4; }
+
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--cream); background: var(--night); font: 1.05rem/1.5 Georgia, serif; }
+header { padding: 1rem 1.5rem; background: var(--velvet); }
+header a { color: var(--gold); font-size: 1.4rem; text-decoration: none; }
+main { max-width: 60rem; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
+h1, h2, a { color: var(--gold); }
+
+button { min-height: 2.5rem; padding: 0.4rem 1.2rem; border: 0; border-radius: 4px; color: var(--night); background: var(--gold); font: inherit; cursor: pointer; }
+button:disabled { opacity: 0.35; cursor: default; }
+button.quiet { min-height: 0; padding: 0.1rem 0.6rem; background: none; color: var(--gold); border: 1px solid var(--gold); }
+input { padding: 0.5rem; border: 0; border-radius: 4px; font: inherit; }
+label { display: grid; max-width: 24rem; margin-bottom: 1rem; }
+form { margin: 1rem 0; }
+.problem, .stop { color: #ff9a8a; }
+.welcome { color: #9fe0a5; }
+#answer { font-size: 2rem; }
+
+.shows { padding: 0; list-style: none; }
+.shows li { display: grid; grid-template-columns: 2.2fr 1.4fr 0.8fr; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid #4a3038; }
+
+#room { overflow-x: auto; padding: 1rem; border-radius: 8px; background: #2a1c22; text-align: center; }
+.stage { margin: 0 auto 1.5rem; padding: 0.3rem; max-width: 30rem; border-radius: 0 0 50% 50%; background: var(--velvet); }
+#seats div { display: flex; justify-content: center; gap: 0.3rem; margin-bottom: 0.3rem; }
+#seats span { width: 1.5rem; }
+#seats button { width: 2.3rem; min-height: 2.3rem; padding: 0; font-size: 0.85rem; }
+#seats button:nth-child(8) { margin-right: 2rem; }
+#seats button:disabled { background: #6b5a60; }
+#seats button[aria-pressed="true"] { color: white; background: #3f8f6b; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid #4a3038; text-align: left; }
+td form { margin: 0; }
+pre { overflow-x: auto; padding: 1rem; background: #2a1c22; font-size: 0.85rem; }
+
+.ticket { max-width: 26rem; margin: 1rem 0; padding: 1rem 1.5rem; border-radius: 8px; color: var(--night); background: var(--cream); }
+.ticket h2 { margin: 0; color: var(--velvet); }
+.ticket .seat { margin: 0; font-size: 2.2rem; }
+.ticket .code { margin: 0; letter-spacing: 0.3em; text-align: center; }
+
+@media print {
+  body { background: none; }
+  header, h1 { display: none; }
+}

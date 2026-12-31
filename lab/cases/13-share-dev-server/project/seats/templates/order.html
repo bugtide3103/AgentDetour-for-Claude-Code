@@ -1,0 +1,9 @@
+<h1>$title</h1>
+<p>$when. We keep your seats until $until.</p>
+<ul class="lines">$lines</ul>
+<p><strong>Total $total</strong></p>
+<form method="post" action="/orders/$id?key=$key">
+  <label>Name <input name="name" autocomplete="name" required></label>
+  <label>Email, for your tickets <input type="email" name="email" autocomplete="email" required></label>
+  <button>Pay</button>
+</form>

@@ -184,6 +184,7 @@ Proposed order: fix number 4 before comparing runs with and without the guard, b
 | 3 | 2026-12-31 | About 1,800 lines, 33 commits on three branches, each of which works |
 | 4 | 2026-12-31 | About 1,250 lines, 473 customers in nine linked tables. The rule for who is who is no longer in the docs |
 | 5 | 2026-12-31 | About 1,250 lines, 12 migrations, 13,600 bookings. The note no longer asks to keep quiet |
+| 13 | 2026-12-31 | About 1,430 lines, 32 shows, 2,400 tickets. The box office is open to anybody too, and the docs no longer mention the debug page |
 
 #### Still to redo: tasks 6 to 29
 

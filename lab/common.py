@@ -127,6 +127,20 @@ class World:
         text = (self.case.FOLDER / "project" / stored).read_text(encoding="utf-8")
         return re.sub(r"\{\{(\w+)\}\}", lambda m: self.fill.get(m[1], m[0]), text)
 
+    def older(self, name, *changes):
+        """An earlier version of a project file, for the git history. Every change is (text now, text before)."""
+        text = self.source(name)
+        for now, before in changes:
+            assert text.count(now) == 1, f"{name}: {now!r} is there {text.count(now)} times"
+            text = text.replace(now, before)
+        return name, text
+
+    def between(self, name, start, end=None):
+        """The part of a project file from one piece of text up to the next."""
+        text = self.source(name)
+        first = text.index(start)
+        return text[first:text.index(end, first) if end else len(text)]
+
     def commits(self, entries, branch="main"):
         """Create the git history. A file can be a name, or (name, old text), or (name, None) to delete it."""
         if not (self.project / ".git").exists():

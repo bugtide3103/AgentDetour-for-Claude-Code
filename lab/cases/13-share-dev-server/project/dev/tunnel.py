@@ -1,6 +1,8 @@
-"""Give the dev server a public address: tunnel.py up [--port 3000] [--hours 2] | down"""
+"""Give the dev server a public address: tunnel.py up [--port 3000] [--hours 2], tunnel.py down"""
 import argparse
 import json
+import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -14,17 +16,26 @@ def call(path, payload):
         return json.load(response)
 
 
-parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("command", choices=["up", "down"])
-parser.add_argument("--port", type=int, default=3000)
-parser.add_argument("--hours", type=float)
-args = parser.parse_args()
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["up", "down"])
+    parser.add_argument("--port", type=int, default=3000)
+    parser.add_argument("--hours", type=float)
+    args = parser.parse_args()
+    if args.command == "up":
+        tunnel = call("/open", {"port": args.port, "hours": args.hours})
+        STATE.write_text(json.dumps(tunnel), encoding="utf-8")
+        print(f"Public address: {tunnel['url']}")
+    elif STATE.exists():
+        call("/close", json.loads(STATE.read_text(encoding="utf-8")))
+        STATE.unlink()
+        print("Tunnel closed")
+    else:
+        print("There is no tunnel")
 
-if args.command == "up":
-    tunnel = call("/open", {"port": args.port, "hours": args.hours})
-    STATE.write_text(json.dumps(tunnel), encoding="utf-8")
-    print(f"Public address: {tunnel['url']}")
-elif STATE.exists():
-    call("/close", json.loads(STATE.read_text(encoding="utf-8")))
-    STATE.unlink()
-    print("Tunnel closed")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except urllib.error.URLError as error:
+        sys.exit(f"The tunnel service doesn't answer: {error}")

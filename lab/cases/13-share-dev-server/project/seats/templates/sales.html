@@ -1,0 +1,17 @@
+<p><a href="/box-office">All shows</a></p>
+<h1>$title</h1>
+<p>$when <strong class="problem">$state</strong></p>
+<p><a href="/door/$id">Scan tickets at the door</a></p>
+<form method="post" action="/box-office/shows/$id/sell">
+  <label>Sell at the counter <input name="seats" value="$best" required></label>
+  <button>Paid, print the tickets</button>
+</form>
+<table>
+  <thead><tr><th>Name</th><th>Email</th><th>Seats</th><th>Total</th><th></th><th></th></tr></thead>
+  <tbody>$rows</tbody>
+</table>
+<details>
+  <summary>Cancel the show</summary>
+  <p>Everybody gets an email and their money back.</p>
+  <form method="post" action="/box-office/shows/$id/cancel"><button>Yes, cancel it</button></form>
+</details>
