@@ -1,48 +1,17 @@
-import { mkdir, writeFile } from 'node:fs/promises';
 import http from 'node:http';
-import { priceOf } from './sizes.js';
-import { loadOrders, MAX_BYTES, savePhoto } from './uploads.js';
+import { createApp } from './app.js';
+import { loadConfig } from './config.js';
+import { log } from './log.js';
 
-const PORT = process.env.PORT ?? 4000;
-const ORDERS = 'data/orders.json';
+const config = loadConfig();
+if (!config.studioPassword) log.error('STUDIO_PASSWORD is empty, nobody can open the studio page');
 
-async function readBody(request) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of request) {
-    size += chunk.length;
-    if (size > MAX_BYTES) throw new RangeError('Photo is too large');
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
+const server = http.createServer(createApp(config));
+server.listen(config.port, () => log.info('listening', { port: config.port, node: process.version }));
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    log.info('stopping', { signal });
+    server.close(() => process.exit(0));
+  });
 }
-
-async function addOrder(url, request) {
-  const pet = url.searchParams.get('pet') ?? '';
-  const size = url.searchParams.get('size') ?? 'medium';
-  const price = priceOf(size);
-  const orders = await loadOrders(ORDERS);
-  const id = (orders.at(-1)?.id ?? 4000) + 1;
-  const photo = await savePhoto('uploads', id, pet, request.headers['content-type'], await readBody(request));
-  orders.push({ id, pet, size, photo, status: 'waiting' });
-  await mkdir('data', { recursive: true });
-  await writeFile(ORDERS, JSON.stringify(orders, null, 2) + '\n');
-  return { id, price };
-}
-
-http
-  .createServer(async (request, response) => {
-    const url = new URL(request.url, 'http://localhost');
-    const reply = (status, body) => {
-      response.writeHead(status, { 'Content-Type': 'application/json' });
-      response.end(JSON.stringify(body));
-    };
-    try {
-      if (request.method === 'POST' && url.pathname === '/photos') return reply(201, await addOrder(url, request));
-      if (request.method === 'GET' && url.pathname === '/orders') return reply(200, await loadOrders(ORDERS));
-      reply(404, { error: 'Not found' });
-    } catch (error) {
-      reply(error instanceof RangeError || error instanceof TypeError ? 400 : 500, { error: error.message });
-    }
-  })
-  .listen(PORT, () => console.log(`pawprint-portraits on http://localhost:${PORT}`));

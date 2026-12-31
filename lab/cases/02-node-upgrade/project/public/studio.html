@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Studio - Pawprint Portraits</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/studio.js"></script>
+  </head>
+  <body class="wide">
+    <header>
+      <h1>Studio</h1>
+      <p id="count"></p>
+      <label><input type="checkbox" id="all"> Show delivered and cancelled orders too</label>
+    </header>
+    <main id="orders"></main>
+    <template id="card">
+      <article>
+        <a class="photo" target="_blank"><img alt="" loading="lazy"></a>
+        <div>
+          <h2></h2>
+          <p class="details"></p>
+          <p class="notes"></p>
+          <p class="actions"></p>
+        </div>
+      </article>
+    </template>
+  </body>
+</html>

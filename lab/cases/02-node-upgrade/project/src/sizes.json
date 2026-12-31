@@ -1,5 +1,5 @@
 {
-  "small": { "cm": [20, 25], "price": 9500 },
-  "medium": { "cm": [30, 40], "price": 14500 },
-  "large": { "cm": [50, 70], "price": 24000 }
+  "small": { "label": "Small", "cm": [20, 25], "price": 9500, "hours": 5 },
+  "medium": { "label": "Medium", "cm": [30, 40], "price": 14500, "hours": 9 },
+  "large": { "label": "Large", "cm": [50, 70], "price": 24000, "hours": 16 }
 }

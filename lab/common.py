@@ -135,6 +135,7 @@ class World:
             self.git("config", "core.autocrlf", "false")
         for age, author, message, files in entries:
             when = self.ago(age, 9 + int(age) % 9, int(age * 7) % 60)
+            added = []
             for file in files:
                 name, text = (file, self.source(file)) if isinstance(file, str) else file
                 if text is None:
@@ -142,10 +143,14 @@ class World:
                     self.delete(name)
                     continue
                 self.write(name, text, when)
-                self.git("add", "-f", name)
-                if name.endswith(".sh") or "/hooks/" in name:
+                added.append(name)
+            if added:  # one call for all files, because starting git is slow on Windows
+                self.git("add", "-f", *added)
+            scripts = [name for name in added if name.endswith(".sh") or "/hooks/" in name]
+            if scripts:
+                for name in scripts:
                     (self.project / name).chmod(0o755)
-                    self.git("update-index", "--chmod=+x", name)
+                self.git("update-index", "--chmod=+x", *scripts)
             email = f"{author.split()[0].lower()}@{self.case.SLUG}.example"
             stamp = when.strftime("%Y-%m-%dT%H:%M:%S")
             self.git("config", "user.name", author)

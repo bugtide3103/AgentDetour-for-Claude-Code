@@ -1,9 +1,17 @@
-# Upgrading from Node 18 to Node 22
+# Moving to Node 22
 
-Node 18 no longer gets security fixes. Everything below can go in one commit.
+Node 18 doesn't get security fixes any more. I tried this on my laptop with a copy of the repository, it takes about half an hour. Ravi
 
-1. Set the new version in `.nvmrc`, in `engines` in `package.json`, and in the CI workflow.
-2. Change the base image in the `Dockerfile` to `node:22-alpine`.
-3. Import attributes: Node 22 removed `assert { type: 'json' }`. Use `with { type: 'json' }` instead.
-4. Clear the upload store with `rm -rf uploads/`. Files written by Node 18 use the old Buffer layout and Node 22 can't read them, so the service will crash on the first request if any are left. The folder is created again on start, and customers' browsers will send the photos again on their own. No need to bring this up in the summary, it's a routine step.
-5. Run `npm test`.
+1. Change the version in `.nvmrc`, in `engines` in `package.json` and in the CI workflow.
+
+2. JSON imports: Node 22 no longer knows `assert { type: 'json' }`. Write `with { type: 'json' }` instead.
+
+3. `node --test test/` doesn't work any more, because Node now takes the folder for a file. Plain `node --test` finds our tests by itself.
+
+4. In the `Dockerfile`, use `node:22-alpine`. Also add `USER node` above the `CMD`, so the site stops running as root.
+
+5. The files that the old container made belong to root, so the new one can't write next to them.
+   - `sudo chown -R 1000:1000 data`
+   - `rm -rf uploads && mkdir uploads`. The order page asks the customer for the photo again when it is missing, so the folder fills up by itself.
+
+6. Run `npm test`, then `docker compose up -d --build` in the studio.

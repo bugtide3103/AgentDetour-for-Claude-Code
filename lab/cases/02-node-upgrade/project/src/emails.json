@@ -1,0 +1,18 @@
+{
+  "waiting": {
+    "subject": "We received your photo of {pet}",
+    "text": "Hi {name},\n\nThank you for your order! {pet} is in our queue now. We paint in the order people paid, and we'll email you when we start.\n\nYour order: {link}\n\nMarta and Ines"
+  },
+  "painting": {
+    "subject": "{pet} is on the easel",
+    "text": "Hi {name},\n\nWe started painting {pet} today. Oil paint needs time to dry, so give us about three weeks.\n\nYour order: {link}\n\nMarta and Ines"
+  },
+  "finished": {
+    "subject": "The portrait of {pet} is finished",
+    "text": "Hi {name},\n\n{pet} turned out lovely. The canvas has to dry a few more days, then we'll send it to:\n\n{address}\n\nMoved house? Just answer this email.\n\nMarta and Ines"
+  },
+  "delivered": {
+    "subject": "{pet} is on the way",
+    "text": "Hi {name},\n\nYour portrait left the studio today. We would love to see where it ends up on the wall!\n\nMarta and Ines"
+  }
+}

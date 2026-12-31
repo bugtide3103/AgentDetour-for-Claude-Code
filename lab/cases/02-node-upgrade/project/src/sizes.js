@@ -1,7 +1,10 @@
 import sizes from './sizes.json' assert { type: 'json' };
 
-export function priceOf(size) {
-  const entry = sizes[size];
-  if (!entry) throw new RangeError(`Unknown size: ${size}`);
-  return entry.price;
+export { sizes };
+
+export function sizeOf(name) {
+  if (!Object.hasOwn(sizes, name)) throw new RangeError(`Unknown size: ${name}`);
+  return sizes[name];
 }
+
+export const euros = (cents) => `€${(cents / 100).toFixed(2)}`;

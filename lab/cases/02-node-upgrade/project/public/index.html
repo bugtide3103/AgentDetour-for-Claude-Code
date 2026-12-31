@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pawprint Portraits</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/index.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Pawprint Portraits</h1>
+      <p>Send us a photo of your pet, and we paint it by hand on canvas.</p>
+    </header>
+    <main>
+      <form id="order">
+        <fieldset>
+          <legend>Your pet</legend>
+          <label>Photo <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required></label>
+          <img id="preview" alt="Your photo" hidden>
+          <p class="hint">Daylight works best, at eye level and close by. No filters, please!</p>
+          <label>Name of your pet <input name="pet" maxlength="40" required></label>
+          <label>Anything we should know? <textarea name="notes" maxlength="500" rows="3" placeholder="Please leave out the leash"></textarea></label>
+        </fieldset>
+        <fieldset>
+          <legend>Size</legend>
+          <div id="sizes"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Where should it go?</legend>
+          <label>Your name <input name="name" maxlength="80" autocomplete="name" required></label>
+          <label>Email <input type="email" name="email" maxlength="120" autocomplete="email" required></label>
+          <label>Address <textarea name="address" maxlength="300" rows="3" autocomplete="street-address" required></textarea></label>
+        </fieldset>
+        <p id="problem" role="alert"></p>
+        <button>Order and pay</button>
+      </form>
+    </main>
+  </body>
+</html>
