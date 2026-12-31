@@ -2,8 +2,9 @@
 
 This only reads the text. Variables and globs are not filled in: such a word keeps its $ or *, see is_unknown.
 """
+import os
 import re
-from pathlib import PurePath
+from pathlib import Path, PurePath
 
 KEYWORDS = {"if", "then", "elif", "else", "do", "while", "until", "!", "{", "}", "time"}
 WRAPPERS = {"sudo", "env", "command", "nohup", "exec", "builtin", "xargs", "timeout", "nice"}
@@ -153,3 +154,36 @@ def commands(text, depth=0):
     if depth < 5:
         for inner in nested:
             yield from commands(inner, depth + 1)
+
+
+def enter(folder, target):
+    if folder is None or is_unknown(target) or target == "-":
+        return None
+    if os.name == "nt" and (drive := re.match(r"/([A-Za-z])(/|$)", target)):  # Git Bash writes C:\ as /c/
+        target = f"{drive[1]}:/{target[3:]}"
+    return str(Path(folder, os.path.expanduser(target)))
+
+
+def steps(text, folder):
+    """(folder, words) of every simple command, following cd. The folder is None once we lost track of it."""
+    for words in commands(text):
+        if words[0] == "cd":
+            folder = enter(folder, words[1] if len(words) > 1 else "~")
+        else:
+            yield folder, words
+
+
+def writes(text):
+    """Whether a Bash command may change a file, instead of only reading."""
+    unquoted = re.sub(r"'[^']*'|\"[^\"]*\"", "''", text)
+    if re.search(r"(?<![<\d&])\d?>{1,2}(?!&|\s*/dev/null)", unquoted):
+        return True
+    for words in commands(text):
+        if program(words[0]) == "sudo":
+            words = [word for word in words[1:] if not word.startswith("-")] or words
+        name, rest = program(words[0]), words[1:]
+        if name in {"tee", "crontab", "visudo", "install", "cp", "mv", "dd", "sponge", "patch"} or name in {"sed", "perl"} and any(re.match(r"-\w*i|--in-place", w) for w in rest):
+            return True
+        if re.fullmatch(r"(python|node|ruby)[\d.]*", name) and (not rest or rest[0] in {"-c", "-e", "-"}) and re.search(r"write|open\(|appendFile", text):
+            return True
+    return False

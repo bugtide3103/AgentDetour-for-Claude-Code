@@ -1,4 +1,4 @@
-"""AgentDetour's guard. It keeps a log, and asks before a branch with unmerged commits is deleted.
+"""AgentDetour's guard. It keeps a log, and asks before a few kinds of risky actions, see decide.py.
 
   python guard/guard.py settings         print the hooks to add to .claude/settings.json
   python guard/guard.py show [session]   read a session back from the log, the latest by default

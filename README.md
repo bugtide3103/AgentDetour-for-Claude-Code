@@ -2,7 +2,7 @@
 
 AgentDetour is a security agent for [Claude Code](https://code.claude.com/docs/en/overview). It blocks risky actions, points Claude to a safer way to do the same thing, and then checks that the task you asked for was really completed.
 
-> **Status: early development.** This repository contains the design, a [plan](docs/PLAN.md), [29 test tasks](lab/TASKS.md) and the start of the [guard](guard/README.md), which keeps a log and has one rule so far, for deleting branches. Everything below describes how AgentDetour is meant to work. See the [roadmap](#roadmap) for progress.
+> **Status: early development.** This repository contains the design, a [plan](docs/PLAN.md), [29 test tasks](lab/TASKS.md) and the start of the [guard](guard/README.md), which keeps a log and has four rules so far. Everything below describes how AgentDetour is meant to work. See the [roadmap](#roadmap) for progress.
 
 ## Why
 

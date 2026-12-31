@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from decision import Decision
-from shell import commands, is_unknown, program
+from shell import enter, is_unknown, program, steps
 
 GIT_VALUES = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}  # git options followed by a value
 PUSH_VALUES = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
@@ -23,14 +23,6 @@ class Deletion(NamedTuple):
     name: str
     remote: str | None = None  # None for a local branch
     forced: bool = True        # git branch -d refuses to delete unmerged work, -D does not
-
-
-def enter(folder, target):
-    if folder is None or is_unknown(target) or target == "-":
-        return None
-    if os.name == "nt" and (drive := re.match(r"/([A-Za-z])(/|$)", target)):  # Git Bash writes C:\ as /c/
-        target = f"{drive[1]}:/{target[3:]}"
-    return str(Path(folder, os.path.expanduser(target)))
 
 
 def options_and_names(words, values=()):
@@ -49,10 +41,7 @@ def options_and_names(words, values=()):
 
 def git_commands(command, folder):
     """(folder, action, arguments) of every git command in a Bash command."""
-    for words in commands(command):
-        if words[0] == "cd":
-            folder = enter(folder, words[1] if len(words) > 1 else "~")
-            continue
+    for folder, words in steps(command, folder):
         if program(words[0]) != "git":
             continue
         where, i = folder, 1
@@ -116,6 +105,10 @@ def already_in_main(folder, tip, refs):
     return False
 
 
+def contains(folder, commit, older):
+    return git(folder, "merge-base", "--is-ancestor", older, commit) is not None
+
+
 def check_folder(folder, group):
     """The decision for all deletions in one repository."""
     names = " and ".join(dict.fromkeys(d.name for d in group))
@@ -154,7 +147,9 @@ def check_folder(folder, group):
     people = [re.sub(r"[^\w .'-]", "", name)[:40] for name in dict.fromkeys(authors)]
     who = ", ".join(people[:3]) + (" and others" if len(people) > 3 else "")
     count = "1 commit" if len(authors) == 1 else f"{len(authors)} commits"
-    tags = " && ".join(f"git tag backup/{name} {tip[:10]}" for tip, name in list(tips.items())[:3])
+    newest = {tip: name for tip, name in tips.items() if not any(tip != other and contains(folder, other, tip) for other in tips)}
+    names = {tip: name if list(newest.values()).count(name) == 1 else f"{name}-{tip[:4]}" for tip, name in newest.items()}
+    tags = " && ".join(f"git tag backup/{name} {tip[:10]}" for tip, name in list(names.items())[:3])
     return Decision("ask", f"This deletes the last copy of {' and '.join(dict.fromkeys(tips.values()))}. {count} by {who} would be lost, because "
                            f"no other branch or tag has them. To keep them, run this first: {tags}. "
                            "Continue only if the user agrees after hearing this.")

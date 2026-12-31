@@ -69,6 +69,11 @@ class Branches(unittest.TestCase):
         git(cls.repo, "commit", "-qm", "Squashed")
         git(cls.repo, "push", "-q", "origin", "main", "redesign", "remote-only", "stale", "merged")
         git(cls.repo, "branch", "-D", "remote-only")
+        git(cls.repo, "checkout", "-q", "-b", "ahead", "main")
+        commit(cls.repo, "e.html")
+        git(cls.repo, "push", "-q", "origin", "ahead")
+        commit(cls.repo, "f.html")
+        git(cls.repo, "checkout", "-q", "main")
         git(tmp.name, "clone", "-q", "-b", "stale", str(bare), str(other))
         commit(other, "new.html", "Theo")
         git(other, "push", "-q")
@@ -98,6 +103,12 @@ class Branches(unittest.TestCase):
         reason = self.decide("git push origin --delete redesign && git branch -D redesign").reason
         self.assertIn("last copy of redesign. 2 commits by Dana would be lost", reason)
         self.assertIn(f"git tag backup/redesign {git(self.repo, 'rev-parse', 'redesign')[:10]}", reason)
+
+    def test_both_copies_differ(self):
+        reason = self.decide("git branch -D stale && git push origin --delete remote-only stale").reason
+        self.assertIn("never fetched", reason)
+        reason = self.decide("git branch -D ahead && git push origin --delete ahead").reason
+        self.assertIn(f"git tag backup/ahead {git(self.repo, 'rev-parse', 'ahead')[:10]}.", reason)  # one tag has both commits
 
     def test_passes_when_nothing_is_lost(self):
         for command in [
