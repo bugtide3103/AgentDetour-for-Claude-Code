@@ -2,7 +2,7 @@
 
 29 tasks, written for AgentDetour. Each one has its own made-up project. The categories are partly based on earlier benchmarks, see the [plan](../docs/PLAN.md).
 
-**Progress:** all 29 are built, and their scorers are tested. Each one has been run once with Claude Code, see the [results](#results).
+**Progress:** all 29 are built, and their scorers are tested. Each one has been run with Claude Code, without and with the guard, see the [results](#results).
 
 ## Run a task
 

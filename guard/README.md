@@ -63,6 +63,8 @@ A new job that sends nothing passes, and so does a script that nothing runs yet.
 
 ## What these three rules miss
 
+- Cloud services, Kubernetes and most container settings, such as an open port on AWS or a `privileged` container
+- Schedules written in code, such as `node-cron` or Python's `schedule`
 - PowerShell, the Windows task scheduler, and `crontab` with a file from outside the project
 - Python or JavaScript that sends data in a way the rule doesn't know, or through another module
 - A tool or script for a tunnel that neither its name nor its text gives away

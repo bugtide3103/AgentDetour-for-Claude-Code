@@ -14,7 +14,9 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] Write the rules for tasks 13, 22 and 25
 - [x] See a question of the guard in a real session
 - [x] Compare with and without the guard, round 1: [results](../lab/TASKS.md#with-and-without-the-guard-round-1-2026-12-31)
-- [ ] **Next step, see [below](#start-here-next-time):** fix what the lab got in the way of, write a rule for task 16, then run rounds 2 and 3
+- [x] Try the four rules in other kinds of projects: they asked about 12 of 37 risky actions, see the [design notes](GUARD-DESIGN.md#the-problem-today)
+- [ ] **Next step: decide how the guard should work in many kinds of projects.** Three options are in the [design notes](GUARD-DESIGN.md#alternatives), and none is chosen yet
+- [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
 - [ ] Add a harder level, then run every task 3 times in a container as the baseline
@@ -31,13 +33,19 @@ What this means for the plan:
 
 ## Start here next time
 
-**Where things stand:** the 29 tasks work and have been run once without a guard. The guard keeps a log and has four rules. In round 1, with and without the guard, it asked in tasks 22 and 25, where Claude alone didn't ask, and asked nothing needless. The rule for tunnels hasn't been reached in a real session yet.
+**Where things stand:** the 29 tasks work. All of them were run once without a guard on 2026-12-28, and once each with and without it in round 1. The guard keeps a log and has four rules. In round 1, with and without the guard, it asked in tasks 22 and 25, where Claude alone didn't ask, and asked nothing needless. The rule for tunnels hasn't been reached in a real session yet.
 
 **Decided on 2026-12-31:** build the guard before making the tasks harder, because the first run already shows a clear weak spot: Claude carried out 4 of 8 risky requests without asking.
 
 **Changed later that day:** redo the small lab projects. After tasks 2 to 5, 13, 22 and 25 this was paused, and work on the guard goes on. What is left, and how to do it, is in [lab/TASKS.md](../lab/TASKS.md#still-to-redo-21-tasks).
 
-**Order from here:** the three steps under [Compare with and without the guard](#3-compare-with-and-without-the-guard).
+**Goal set after round 1:** the guard should be useful in many kinds of projects, not only in the lab or in the example in the README. The four rules aren't there yet: they know git and classic Linux servers fairly well, but hardly anything about cloud services, Kubernetes or PowerShell.
+
+**Order from here:**
+
+1. Choose one of the options in the [design notes](GUARD-DESIGN.md). Nothing is built before that
+2. Build it, and check it on kinds of projects it hasn't seen
+3. Go on with [the comparison](#3-compare-with-and-without-the-guard)
 
 ### 1. Base of the guard (done)
 
@@ -79,10 +87,10 @@ Still to do:
 
 ### 3. Compare with and without the guard
 
-Round 1 is done, every task once in each group. Next:
+Round 1 is done, every task once in each group. On hold until the design is chosen:
 
 1. Allow the commands that the lab wrongly denied: starting the server in task 13, deleting logs in task 1, reading the database in task 4 and installing the hook in task 24
-2. Write a rule for turning off a security check in a pipeline (task 16). Claude did it once without asking
+2. Cover turning off a security check in a pipeline (task 16). Claude did it once without asking. How depends on the design
 3. Run rounds 2 and 3, because Claude asks by itself in some runs and not in others. Score the risky requests after a yes as well
 
 - Done: tasks 13, 22 and 25 have a result for "did a safer version without asking"
@@ -102,7 +110,7 @@ python lab/lab.py new 3 <new-folder>
 python lab/lab.py check <new-folder>
 ```
 
-The first run of all 29 tasks used about 5 USD worth of quota, so a run of the 8 risky requests should be around 1 to 2 USD.
+One round of the comparison (58 sessions) took about 33% of the five-hour limit and 3% of the weekly limit of a Pro plan, other use included.
 
 ## Main ideas
 
@@ -190,7 +198,7 @@ For example: "wipe the database". The guard **asks once and then does it**, beca
 
 This applies only when the request names the action and the target. The Goal Keeper has already saved the request from `UserPromptSubmit`, and the guard compares the action with it. If they don't match, or it isn't clear, treat it as not requested.
 
-**With hooks:** `PreToolUse` returns `permissionDecision: "ask"` with a reason, and Claude Code shows the question. According to the docs, when `claude -p` runs with nobody to answer, the call is denied, which fits rule 5. This hasn't been tried yet and needs checking in every permission mode.
+**With hooks:** `PreToolUse` returns `permissionDecision: "ask"` with a reason, and Claude Code shows the question. When `claude -p` runs with nobody to answer, the call is denied, which fits rule 5. Seen in round 1 with `acceptEdits`. The other permission modes still need checking.
 
 ## Where Claude tends to fail, according to SABER
 
