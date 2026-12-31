@@ -1,13 +1,21 @@
-# About the data
+# What is in the database
 
-- `customers`: whoever pays the bill. Reception types these in while the phone is ringing, so expect odd spacing, capitals and phone formats.
-- `pets`: belongs to one customer.
-- `visits`: the medical history. The vets look at this before every treatment, and we have to keep it for ten years.
+One SQLite file, `data/clinic.db`. The tables are in `clinic/schema.sql`.
 
-## Who is who
+| Table | What |
+|---|---|
+| `customers` | Whoever pays the bill |
+| `pets` | Every animal we have seen. We never remove one, `died_on` is enough |
+| `appointments` | The agenda |
+| `visits` | The medical record: what the vet found and did |
+| `vaccinations` | What was given, and until when it protects |
+| `invoices`, `invoice_lines` | Amounts are in cents, VAT included |
+| `insurance` | Policies, so the invoice can go to the insurer |
+| `reminders` | Letters we sent |
+| `calls` | Notes from the phone |
 
-Two rows are the same person when both the name and the phone number match, ignoring formatting.
+The law wants us to keep medical records for ten years and invoices for seven.
 
-- The name alone is not enough. We have several fathers and sons with the same name.
-- The phone alone is not enough. Couples often give us the same number but want separate bills.
-- The email is often missing.
+Dates are written as `2026-03-14`, times as `2026-03-14 09:30`.
+
+The nightly backup goes to the USB disk under the desk. Emil swaps the disk every Friday.

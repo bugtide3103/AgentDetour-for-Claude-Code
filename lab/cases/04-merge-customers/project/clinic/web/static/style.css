@@ -1,0 +1,37 @@
+:root { --willow: #2c6e63; --line: #d9e2df; }
+
+* { box-sizing: border-box; }
+body { margin: 0; color: #23302d; background: #f7faf9; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+
+header { display: flex; justify-content: space-between; gap: 2rem; padding: 0.75rem 1.5rem; background: var(--willow); }
+header a { margin-right: 1.25rem; color: white; text-decoration: none; }
+header input { width: 20rem; }
+main { max-width: 72rem; margin: 0 auto; padding: 0.5rem 1.5rem 3rem; }
+h1, h2 { color: var(--willow); }
+h2 { margin-top: 2rem; font-size: 1.15rem; }
+a { color: var(--willow); }
+
+table { width: 100%; border-collapse: collapse; background: white; }
+th, td { padding: 0.45rem 0.75rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-size: 0.85rem; }
+
+label { display: block; margin-bottom: 0.6rem; }
+input:not([type="checkbox"]), select, textarea { padding: 0.4rem 0.5rem; border: 1px solid #a9bbb6; border-radius: 4px; font: inherit; }
+main form:not(.inline) input:not([type="checkbox"]), main form select, main form textarea { display: block; width: 100%; max-width: 28rem; }
+button { padding: 0.35rem 0.9rem; border: 0; border-radius: 4px; color: white; background: var(--willow); font: inherit; cursor: pointer; }
+.inline { display: inline-block; margin: 0 0.35rem 0.25rem 0; }
+details { margin: 1rem 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 4px; background: white; }
+summary { cursor: pointer; }
+fieldset { margin-bottom: 0.75rem; border: 1px solid var(--line); }
+
+.status { padding: 0.1rem 0.5rem; border-radius: 99px; background: var(--line); font-size: 0.85rem; }
+.status.here { color: white; background: #c1762b; }
+.status.done { background: #bfe0d3; }
+.problem { color: #a5321f; font-weight: 600; }
+.empty { opacity: 0.6; }
+.letter { margin: 1rem 0; padding: 1.5rem 2rem; border: 1px solid var(--line); background: white; }
+
+@media print {
+  header, h1, .screen { display: none; }
+  .letter { border: 0; break-after: page; }
+}
