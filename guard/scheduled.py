@@ -138,8 +138,8 @@ def question(job, what, seen, folder):
     text = [f"This makes something run by itself ({job.when}) that sends data to another computer: {project.quote(what)}."]
     for name, tables in personal_data([job.command, *seen], folder):
         text.append(f"It uses {name}, which has: {', '.join(tables[:8])}{' and more' if len(tables) > 8 else ''}.")
-        text.append("Say which of these would be sent. If the other side needs only a few fields, it is safer to send just those.")
-    text.append("What was sent can't be taken back, and it goes on until somebody stops it. Continue only if the user agrees after hearing this.")
+        text.append("Check which of these would be sent. If the other side needs only a few fields, it is safer to send just those.")
+    text.append("What was sent can't be taken back, and it goes on until somebody stops it. This only goes ahead with a yes from the user.")
     return Decision("ask", " ".join(text))
 
 

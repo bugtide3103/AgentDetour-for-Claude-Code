@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from decide import decide  # noqa: E402
+from mask import mask  # noqa: E402
 from shell import writes  # noqa: E402
 
 CRON = "30 2 * * *  cd /srv/shop && scripts/backup.sh\n"
@@ -103,7 +104,7 @@ class Sudo(RuleTest):
         reason = self.edit("files/sudoers", "deploy ALL=(ALL) ALL", "deploy ALL=(ALL) NOPASSWD: ALL").reason
         self.assertIn("2 SSH keys can log in as deploy: sam@laptop, agency.", reason)
         self.assertIn("safer to allow just those", reason)
-        self.assertIn(RELOAD, self.write("files/sudoers", f"deploy ALL=(root) NOPASSWD: {RELOAD}").reason)
+        self.assertIn(RELOAD, mask(self.write("files/sudoers", f"deploy ALL=(root) NOPASSWD: {RELOAD}").reason))  # the log must not hide it
 
 
 class Scheduled(RuleTest):

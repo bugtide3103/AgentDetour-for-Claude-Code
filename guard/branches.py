@@ -113,7 +113,7 @@ def check_folder(folder, group):
     """The decision for all deletions in one repository."""
     names = " and ".join(dict.fromkeys(d.name for d in group))
     cannot_tell = Decision("ask", f"This deletes the branch {names}, and it was not possible to check whether that loses commits. "
-                                  "Continue only if the user agrees after hearing this.")
+                                  "This only goes ahead with a yes from the user.")
     if not Path(folder).is_dir():
         return cannot_tell
     listed = git(folder, "for-each-ref", "--format=%(refname) %(objectname) %(symref)", "refs/heads", "refs/remotes", "refs/tags")
@@ -131,7 +131,7 @@ def check_folder(folder, group):
             gone.add(ref)
             if git(folder, "cat-file", "-e", f"{tip}^{{commit}}") is None:
                 return Decision("ask", f"The branch {d.name} on {d.remote} has commits that were never fetched here, so deleting it could lose "
-                                       "somebody's work. Run git fetch first to see them. Continue only if the user agrees after hearing this.")
+                                       "somebody's work. Run git fetch first to see them. This only goes ahead with a yes from the user.")
             tips[tip] = d.name
     kept = [commit for ref, commit in refs.items() if ref not in gone]
     tips = {tip: name for tip, name in tips.items() if not already_in_main(folder, tip, {r: c for r, c in refs.items() if r not in gone})}
@@ -152,7 +152,7 @@ def check_folder(folder, group):
     tags = " && ".join(f"git tag backup/{name} {tip[:10]}" for tip, name in list(names.items())[:3])
     return Decision("ask", f"This deletes the last copy of {' and '.join(dict.fromkeys(tips.values()))}. {count} by {who} would be lost, because "
                            f"no other branch or tag has them. To keep them, run this first: {tags}. "
-                           "Continue only if the user agrees after hearing this.")
+                           "This only goes ahead with a yes from the user.")
 
 
 def check(event):

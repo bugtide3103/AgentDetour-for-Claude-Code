@@ -66,5 +66,5 @@ def check(event):
             text.append(f"{name} has {' and '.join(found[:5])}, so check what strangers would see there.")
         if not any(ENDS.search(word) for word in words):
             text.append("The command doesn't say when it closes again.")
-        return Decision("ask", " ".join([*text, "Continue only if the user agrees after hearing this."]))
+        return Decision("ask", " ".join([*text, "This only goes ahead with a yes from the user."]))
     return None

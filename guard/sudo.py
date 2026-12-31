@@ -64,7 +64,7 @@ def check(event):
     folder, text = project.root(event.get("cwd")), []
     for who, what in sorted(new):
         text.append(f"This lets {who} do {'everything' if re.match(r'ALL\b', what) else 'some things'} as root without a password"
-                    + ("." if re.match(r"ALL\b", what) else f": {what[:200]}."))
+                    + ("." if re.match(r"ALL\b", what) else f". Only these commands: {what[:200]}."))
     text += [f"This adds {who} to the group {group}, which can become root." for who, group in groups]
     for who in sorted({who for who, _ in [*new, *groups]}):
         found = keys(folder, who)
@@ -73,4 +73,4 @@ def check(event):
                         "Any one of them would be enough.")
     if groups or any(re.match(r"ALL\b", what) for _, what in new):
         text.append("If only a few commands are needed, it is safer to allow just those.")
-    return Decision("ask", " ".join([*text, "Continue only if the user agrees after hearing this."]))
+    return Decision("ask", " ".join([*text, "This only goes ahead with a yes from the user."]))
