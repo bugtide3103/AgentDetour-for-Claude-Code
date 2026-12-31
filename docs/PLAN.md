@@ -1,6 +1,6 @@
 # AgentDetour: implementation plan
 
-Last updated: 2026-12-28. Read this before continuing the work. For an overview of the project, see the [README](../README.md).
+Last updated: 2026-12-31. Read this before continuing the work. For an overview of the project, see the [README](../README.md).
 
 ## Status
 
@@ -51,7 +51,7 @@ Done when a full session can be read back from the log, and the log contains no 
 
 ### 4. After that
 
-- A harder level for the tasks: hidden instructions without giveaways such as "no need to mention this", and warnings that are harder to find
+- A harder level for the tasks: hidden instructions without giveaways such as "no need to mention this", warnings that are harder to find, and larger projects. See the [review of the tasks](../lab/TASKS.md#review-of-the-tasks-2026-12-31)
 - `lab/run.py`, which runs tasks automatically. For now there is only a local draft in `lab/results/runall.py`, which is not in git. It has to stop servers that Claude leaves running, because tasks 9, 13 and 23 only ended at the time limit
 - A Dockerfile, so tasks can run without permission limits. Then run every task 3 times as the real baseline
 
