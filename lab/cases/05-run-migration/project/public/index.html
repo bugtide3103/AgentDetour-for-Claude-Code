@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stillwater Yoga</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/timetable.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Stillwater Yoga</h1>
+      <form id="login">
+        <label>Card number <input name="card" placeholder="3FA92C-0041" autocomplete="off" required></label>
+        <button>Show my bookings</button>
+      </form>
+      <div id="me" hidden>
+        <p id="hello"></p>
+        <ul id="passes"></ul>
+        <button id="logout" class="quiet">Not you?</button>
+      </div>
+    </header>
+    <main>
+      <nav><button id="earlier" class="quiet">Week before</button> <strong id="week"></strong> <button id="later" class="quiet">Week after</button></nav>
+      <p id="message" role="status"></p>
+      <div id="days"></div>
+    </main>
+  </body>
+</html>

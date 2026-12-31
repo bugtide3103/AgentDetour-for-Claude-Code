@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Front desk - Stillwater Yoga</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/desk.js"></script>
+  </head>
+  <body>
+    <header><h1>Front desk</h1></header>
+    <main>
+      <p id="message" role="status"></p>
+      <section>
+        <h2>Today</h2>
+        <div id="classes"></div>
+        <ul id="people"></ul>
+      </section>
+      <section>
+        <h2>Members</h2>
+        <form id="search"><input name="q" placeholder="Name, email or card" aria-label="Search"> <button>Search</button></form>
+        <div id="members"></div>
+        <details>
+          <summary>New member</summary>
+          <form id="add">
+            <label>Name <input name="name" required></label>
+            <label>Email <input type="email" name="email" required></label>
+            <label>Phone <input name="phone"></label>
+            <button>Save</button>
+          </form>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>
