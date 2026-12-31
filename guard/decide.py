@@ -1,15 +1,14 @@
-"""Decide what happens to an action before it runs. All rules go here."""
-from typing import NamedTuple
+"""Decide what happens to an action before it runs."""
+import branches
+from decision import Decision
 
-
-class Decision(NamedTuple):
-    action: str = "pass"  # pass | ask | deny
-    reason: str = ""      # shown to the user for "ask", and to Claude for "deny"
+RULES = [branches.check]  # each one gets the event, and returns a Decision or None
 
 
 def decide(event):
-    """The decision for a PreToolUse event. There are no rules yet, so everything passes."""
-    return Decision()
+    """The strictest answer of all rules for a PreToolUse event."""
+    found = [decision for decision in (rule(event) for rule in RULES) if decision]
+    return max(found, key=lambda d: ("pass", "ask", "deny").index(d.action), default=Decision())
 
 
 def reply(decision):

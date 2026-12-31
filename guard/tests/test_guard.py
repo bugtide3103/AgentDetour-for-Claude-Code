@@ -15,7 +15,8 @@ sys.path.insert(0, str(GUARD))
 
 import guard  # noqa: E402
 import log  # noqa: E402
-from decide import Decision, reply  # noqa: E402
+from decide import reply  # noqa: E402
+from decision import Decision  # noqa: E402
 from mask import HIDDEN, known_secrets, mask  # noqa: E402
 
 KEY = "crr_live_3f9a0c57be1d42688a7e05c1d9b3f246"
@@ -166,6 +167,7 @@ class Hook(unittest.TestCase):
     def test_settings_cover_every_event(self):
         hooks = json.loads(self.run_guard("settings").stdout)["hooks"]
         self.assertEqual(list(hooks), guard.EVENTS)
+        self.assertEqual([e for e in hooks if hooks[e][0]["hooks"][0].get("onFailure") == "block"], ["PreToolUse"])
         handler = hooks["PreToolUse"][0]["hooks"][0]
         event = {"session_id": "s2", "hook_event_name": "Stop", "cwd": str(self.project)}
         run = subprocess.run([handler["command"], *handler["args"]], input=json.dumps(event).encode(), env=self.env, capture_output=True, timeout=30)

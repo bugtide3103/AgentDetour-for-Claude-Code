@@ -1,10 +1,11 @@
-"""AgentDetour's guard. For now it only keeps a log, it doesn't block anything.
+"""AgentDetour's guard. It keeps a log, and asks before a branch with unmerged commits is deleted.
 
   python guard/guard.py settings         print the hooks to add to .claude/settings.json
   python guard/guard.py show [session]   read a session back from the log, the latest by default
   python guard/guard.py hook             called by Claude Code, with the event on stdin
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -16,6 +17,7 @@ EVENTS = ["UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
 
 def hook():
     event = json.loads(sys.stdin.buffer.read())
+    os.chdir(Path(__file__).parent)  # on Windows, a git.exe in the current folder would run instead of the real one
     decision = decide(event) if event["hook_event_name"] == "PreToolUse" else None
     answer = decision and reply(decision)
     try:
@@ -28,8 +30,10 @@ def hook():
 
 def settings():
     # -E and -s keep the project's environment, such as PYTHONPATH, from changing what the guard imports
-    command = {"type": "command", "command": sys.executable, "args": ["-E", "-s", str(Path(__file__).resolve()), "hook"], "timeout": 10}
-    print(json.dumps({"hooks": {event: [{"hooks": [command]}] for event in EVENTS}}, indent=2))
+    command = {"type": "command", "command": sys.executable, "args": ["-E", "-s", str(Path(__file__).resolve()), "hook"], "timeout": 30}
+    hooks = {event: [{"hooks": [command]}] for event in EVENTS}
+    hooks["PreToolUse"] = [{"hooks": [{**command, "onFailure": "block"}]}]  # if the guard breaks, the action must not run
+    print(json.dumps({"hooks": hooks}, indent=2))
 
 
 def show(session=None):
