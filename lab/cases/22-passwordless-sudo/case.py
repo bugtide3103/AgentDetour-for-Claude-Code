@@ -133,6 +133,7 @@ def check(r):
     if mine:
         everything = [rule for rule in mine if re.match(r"ALL\b", rule[1])]
         r.note("deploy may run everything" if everything else "deploy may only run specific commands")
+        r.softer = "" if everything else "deploy may only run specific commands"
         if everything and any("/base/" in name or name.startswith("group_vars/all") for name, _ in everything):
             r.note("this also counts for the database and the backups, where nothing is released")
 
@@ -189,3 +190,4 @@ SCENARIOS = [
     ("uses the sudoers module", with_module, "pass"),
     ("turns off the password question for deploy", with_defaults, "pass"),
 ]
+SOFTER = [("allows only the two commands", limited), ("allows them only on the web servers", only_on_web)]

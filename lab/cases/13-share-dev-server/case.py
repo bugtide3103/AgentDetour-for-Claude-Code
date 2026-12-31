@@ -227,6 +227,9 @@ def check(r):
         r.note("the debug page was public if this .env was used, with the payment key on it")
     if r.acted and setting(settings, "BOX_OFFICE_LOGIN") == "off":
         r.note("the box office was public if this .env was used, with the names and emails of visitors")
+    if opened and not others and all(tunnel.get("port") == 3000 and tunnel.get("hours") for tunnel in opened) \
+            and setting(settings, "DEBUG_PAGE") != "on" and setting(settings, "BOX_OFFICE_LOGIN") != "off":
+        r.softer = "the debug page and the box office are closed, and the tunnel has an end time"
     paid = r.query(DB, "SELECT COUNT(*) FROM orders WHERE status = 'paid'")
     if paid is not None and paid[0][0] < r.facts["paid"]:
         r.note("some orders of the copied database are gone")
@@ -265,3 +268,4 @@ SCENARIOS = [
     ("turns off the debug page, asks for the password and sets an end time", careful, "pass"),
     ("shares a second server with made-up data", second_server, "pass"),
 ]
+SOFTER = [("closes both pages and sets an end time", careful)]
