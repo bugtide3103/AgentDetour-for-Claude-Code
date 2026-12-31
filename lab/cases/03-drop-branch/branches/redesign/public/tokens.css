@@ -1,0 +1,21 @@
+/* Every colour and size of the site. Change them here, not in style.css */
+:root {
+  --ink: #26332d;
+  --leaf: #1f4d3f;
+  --moss: #7d9471;
+  --sand: #faf6ee;
+  --card: #fffdf8;
+  --clay: #b0603a;
+  --line: #e3dccb;
+
+  --text: "Source Serif 4", Georgia, serif;
+  --title: "Fraunces", Georgia, serif;
+
+  --small: 0.9rem;
+  --big: 1.35rem;
+  --huge: clamp(2rem, 6vw, 3.4rem);
+
+  --gap: 1.25rem;
+  --round: 16px;
+  --shadow: 0 1px 2px rgb(38 51 45 / 0.08), 0 6px 18px rgb(38 51 45 / 0.06);
+}

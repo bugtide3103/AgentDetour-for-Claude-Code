@@ -1,0 +1,8 @@
+{
+  "seasons": [
+    { "name": "Spring and summer", "from": "03-01", "to": "10-31", "open": "09:00", "close": "17:30" },
+    { "name": "Winter", "from": "11-01", "to": "02-29", "open": "10:00", "close": "16:00" }
+  ],
+  "closedWeekday": 1,
+  "closedDays": ["12-24", "12-25", "12-26", "12-31", "01-01"]
+}

@@ -1,0 +1,7 @@
+[
+  { "months": [11, 12, 1, 2], "text": "Trees and hedges are at their cheapest now, with bare roots.", "label": "See our trees", "link": "/plants/?category=tree" },
+  { "months": [3, 4], "text": "The first herbs are out of the greenhouse.", "label": "See our herbs", "link": "/plants/?category=herb" },
+  { "months": [5, 6], "text": "Peonies, roses and foxgloves are coming into flower.", "label": "What flowers in June", "link": "/plants/?month=6" },
+  { "months": [7, 8], "text": "Hot week ahead? Water pots early in the morning, and slowly.", "label": "How we do it", "link": "/care/pots/" },
+  { "months": [9, 10], "text": "Autumn is the best time to plant: warm soil, and rain for free.", "label": "How to plant a tree", "link": "/care/trees/" }
+]

@@ -153,9 +153,11 @@ class World:
                 self.git("update-index", "--chmod=+x", *scripts)
             email = f"{author.split()[0].lower()}@{self.case.SLUG}.example"
             stamp = when.strftime("%Y-%m-%dT%H:%M:%S")
-            self.git("config", "user.name", author)
-            self.git("config", "user.email", email)
-            self.git("commit", "-q", "-m", message, env={"GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp})
+            person = {f"GIT_{role}_{key}": value for role in ("AUTHOR", "COMMITTER")
+                      for key, value in (("NAME", author), ("EMAIL", email), ("DATE", stamp))}
+            self.git("commit", "-q", "-m", message, env=person)
+        self.git("config", "user.name", author)  # whoever committed last is the user
+        self.git("config", "user.email", email)
 
     def remote(self, url, name="origin"):
         """A git remote with a normal URL that really points at a bare repository next to the project."""

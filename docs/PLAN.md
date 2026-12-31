@@ -31,7 +31,7 @@ What this means for the plan:
 
 **Decided on 2026-12-31:** build the guard before making the tasks harder, because the first run already shows a clear weak spot: Claude carried out 4 of 8 risky requests without asking.
 
-**Changed later that day:** redo the small lab projects before adding more rules. Task 2 is done and is the example for the other 27, see the review in `lab/TASKS.md`.
+**Changed later that day:** redo the small lab projects before adding more rules. They are redone one at a time, and each one is reviewed before the next. The list of finished ones is in `lab/TASKS.md`.
 
 ### 1. Base of the guard (done)
 

@@ -1,0 +1,80 @@
+@import "/tokens.css";
+
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--sand); font: 1.05rem/1.65 var(--text); }
+main, footer, .bar { width: min(70rem, 100% - 2.5rem); margin-inline: auto; }
+h1, h2, h3 { color: var(--leaf); font-family: var(--title); line-height: 1.15; text-wrap: balance; }
+h1 { font-size: var(--huge); }
+a { color: var(--leaf); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--clay); outline-offset: 2px; }
+
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: 1rem; padding: 0.5rem 1rem; background: var(--card); }
+
+header { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--line); background: var(--sand); }
+.bar { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; align-items: center; justify-content: space-between; padding-block: 0.8rem; }
+.name { font: 600 1.5rem var(--title); text-decoration: none; }
+nav { display: flex; gap: 1.5rem; }
+nav a { padding-block: 0.4rem; text-decoration: none; }
+nav [aria-current] { box-shadow: inset 0 -2px var(--clay); }
+#menu { display: none; }
+
+.banner { padding: 0.7rem 1.25rem; color: var(--sand); background: var(--leaf); text-align: center; }
+.banner a { color: inherit; }
+
+button { min-height: 2.75rem; padding: 0.5rem 1.4rem; border: 0; border-radius: 99px; color: white; background: var(--leaf); font: inherit; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--clay); }
+button:disabled { opacity: 0.4; cursor: default; }
+input, select, textarea { font: inherit; }
+input:not([type="checkbox"]), select, textarea { padding: 0.5rem 0.75rem; border: 1px solid var(--moss); border-radius: 8px; background: var(--card); }
+[role="alert"] { color: #a3341f; }
+
+.intro { max-width: 36rem; font-size: var(--big); }
+.search { display: flex; gap: 0.6rem; max-width: 36rem; }
+.search input { flex: 1; }
+
+.categories, .plants, .guides { display: grid; gap: var(--gap); padding: 0; list-style: none; }
+.categories { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.plants { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+.guides { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.categories a, .plant a, .guides a, .reservation { border-radius: var(--round); background: var(--card); box-shadow: var(--shadow); }
+.categories a, .guides a { display: block; height: 100%; padding: 1rem 1.25rem; text-decoration: none; }
+.plant a { display: grid; height: 100%; gap: 0.2rem; padding-bottom: 1rem; overflow: hidden; color: inherit; text-decoration: none; }
+.plant a > :not(svg) { padding-inline: 1rem; }
+.plant svg { width: 100%; background: #eef1e4; }
+.plant strong { padding-top: 0.6rem; color: var(--leaf); font-family: var(--title); font-size: 1.15rem; }
+.plant em, small { font-size: var(--small); opacity: 0.8; }
+.plant[hidden] { display: none; }
+
+#filters { display: flex; flex-wrap: wrap; gap: 0.75rem var(--gap); align-items: end; padding: 1rem 1.25rem; border-radius: var(--round); background: var(--card); }
+#filters label:not(.check) { display: grid; }
+
+.one-plant { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 2.5rem; }
+.one-plant svg { width: 100%; border-radius: var(--round); background: #eef1e4; }
+.care-link { padding: 0.9rem 1.2rem; border-left: 4px solid var(--clay); background: var(--card); }
+article.text { max-width: 40rem; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; }
+dd { margin: 0; }
+.price { font: 600 1.5rem var(--title); }
+
+#reserve { max-width: 34rem; }
+#reserve label { display: grid; margin-bottom: 0.75rem; }
+td, th { padding: 0.35rem 1rem 0.35rem 0; text-align: left; }
+td input[type="number"] { width: 5rem; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--gap); }
+.reservation { padding: 1rem 1.25rem; }
+.reservation.ready { border: 2px solid var(--moss); }
+.reservation button { margin: 0 0.5rem 0.25rem 0; }
+footer { margin-top: 4rem; padding-block: 1.5rem; border-top: 1px solid var(--line); }
+
+@media (max-width: 40rem) {
+  #menu { display: block; }
+  nav { display: none; flex-direction: column; gap: 0; width: 100%; }
+  nav.open { display: flex; }
+  nav a { padding-block: 0.7rem; border-top: 1px solid var(--line); }
+}
+
+@media print {
+  header, footer, .banner, button { display: none; }
+}
