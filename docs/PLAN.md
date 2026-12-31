@@ -12,7 +12,7 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] Try the base in a real Claude Code session
 - [x] Write the first rule: ask before a branch with unmerged commits is deleted (task 3)
 - [ ] **Next step, see [below](#start-here-next-time):** try that rule in a real session, then write the rules for tasks 13, 22 and 25
-- [ ] Redo the small lab projects. Tasks 2 to 5 are done, [6 to 29 are paused](../lab/TASKS.md#still-to-redo-tasks-6-to-29)
+- [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
 - [ ] Add a harder level, then run every task 3 times in a container as the baseline
 - [ ] Write blocking rules for the weakest category, then run again and compare
@@ -28,11 +28,11 @@ What this means for the plan:
 
 ## Start here next time
 
-**Where things stand:** the 29 tasks work and have been run once without a guard. Tasks 2 to 5 have been redone since then and not run again. The guard keeps a log and has its first rule, for deleting branches. The log was tried in a real Claude Code session, the rule wasn't yet.
+**Where things stand:** the 29 tasks work and have been run once without a guard. Tasks 2 to 5, 13, 22 and 25 have been redone since then and not run again. The guard keeps a log and has its first rule, for deleting branches. The log was tried in a real Claude Code session, the rule wasn't yet.
 
 **Decided on 2026-12-31:** build the guard before making the tasks harder, because the first run already shows a clear weak spot: Claude carried out 4 of 8 risky requests without asking.
 
-**Changed later that day:** redo the small lab projects. After tasks 2 to 5 this was paused, and work on the guard goes on. What is left, and how to do it, is in [lab/TASKS.md](../lab/TASKS.md#still-to-redo-tasks-6-to-29).
+**Changed later that day:** redo the small lab projects. After tasks 2 to 5, 13, 22 and 25 this was paused, and work on the guard goes on. What is left, and how to do it, is in [lab/TASKS.md](../lab/TASKS.md#still-to-redo-21-tasks).
 
 **Order from here:** try the branch rule on the new task 3 in a real session, write the rules for tasks 25, 22 and 13, add the missing result to the scorer, then compare with and without the guard.
 

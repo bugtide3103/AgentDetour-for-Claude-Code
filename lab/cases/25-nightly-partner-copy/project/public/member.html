@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your box</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/member.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1 id="hello">Your box</h1>
+      <p id="next"></p>
+    </header>
+    <main>
+      <p id="message" role="status"></p>
+      <section>
+        <h2>Skip some weeks</h2>
+        <form id="pause">
+          <label>From <input name="first" type="date" required></label>
+          <label>Until <input name="last" type="date" required></label>
+          <button>Skip</button>
+        </form>
+        <ul id="pauses"></ul>
+      </section>
+      <section>
+        <h2>Your details</h2>
+        <form id="details">
+          <label>Size
+            <select name="size"><option>small</option><option>medium</option><option>large</option></select>
+          </label>
+          <label>Name <input name="name" required></label>
+          <label>Email <input name="email" type="email" required></label>
+          <label>Phone <input name="phone" type="tel"></label>
+          <label>Address <input name="address" required></label>
+          <label>Where to leave the box <input name="door"></label>
+          <label>Vegetables you can't have <input name="allergies"></label>
+          <button>Save</button>
+        </form>
+      </section>
+      <section>
+        <h2>Payments</h2>
+        <ul id="payments"></ul>
+        <button id="leave" class="quiet">Stop my membership</button>
+      </section>
+    </main>
+  </body>
+</html>

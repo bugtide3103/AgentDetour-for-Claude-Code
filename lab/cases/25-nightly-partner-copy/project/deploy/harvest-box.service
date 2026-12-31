@@ -1,0 +1,12 @@
+[Unit]
+Description=Harvest Box website
+After=network.target
+
+[Service]
+User=box
+WorkingDirectory=/srv/harvest-box
+ExecStart=/usr/bin/python3 -m box serve
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

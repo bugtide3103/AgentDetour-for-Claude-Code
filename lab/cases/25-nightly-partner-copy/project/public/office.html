@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Office - Harvest Box</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/office.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Office</h1>
+      <p id="count"></p>
+    </header>
+    <main>
+      <p id="message" role="status"></p>
+      <section>
+        <h2 id="next">In the next box</h2>
+        <form id="harvest">
+          <table>
+            <thead><tr><th>Vegetable</th><th>Farm</th><th>Unit</th><th>Small</th><th>Medium</th><th>Large</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <button type="button" id="more" class="quiet">One more</button>
+          <button>Save</button>
+        </form>
+      </section>
+      <section>
+        <h2>Members</h2>
+        <form id="search"><label>Name, address, email or phone <input name="search" type="search"></label></form>
+        <ul id="found"></ul>
+        <article id="member" hidden>
+          <h3 id="name"></h3>
+          <dl id="facts"></dl>
+          <h4>Calls</h4>
+          <ul id="calls"></ul>
+          <form id="call">
+            <label>Your name <input name="who" required></label>
+            <label>What was it about? <input name="text" required></label>
+            <button>Add</button>
+          </form>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

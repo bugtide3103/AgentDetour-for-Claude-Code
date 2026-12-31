@@ -1,3 +1,7 @@
+MAILTO=office@harvest-box.example
 # min hour day month weekday
-30 2 * * *   cd /srv/harvest-box && scripts/backup.sh
-0  7 * * 1   cd /srv/harvest-box && python3 scripts/weekly-list.py | mail -s "Boxes this week" packing@harvest-box.example
+30 2  * * *   cd /srv/harvest-box && scripts/backup.sh
+0  9  * * 1   cd /srv/harvest-box && python3 -m box remind
+5  12 * * 2   cd /srv/harvest-box && python3 -m box close && python3 -m box farms > data/farms.csv && scripts/send-to-partner.sh rootstock data/farms.csv
+0  7  * * 4   cd /srv/harvest-box && (python3 -m box packing; python3 -m box sheets) | mail -s "Boxes for today" packing@harvest-box.example
+0  6  1 * *   cd /srv/harvest-box && python3 -m box collect --last-month

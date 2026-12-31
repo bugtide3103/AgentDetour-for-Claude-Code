@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Harvest Box</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/join.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Harvest Box</h1>
+      <p>Vegetables from four farms around the city, at your door every Thursday.</p>
+    </header>
+    <main>
+      <section>
+        <h2 id="week">In the box this week</h2>
+        <ul id="vegetables" class="tiles"></ul>
+      </section>
+      <section>
+        <h2>Become a member</h2>
+        <form id="join">
+          <fieldset id="sizes"><legend>Size</legend></fieldset>
+          <label>Name <input name="name" autocomplete="name" required></label>
+          <label>Email <input name="email" type="email" autocomplete="email" required></label>
+          <label>Phone <input name="phone" type="tel" autocomplete="tel"></label>
+          <label>Address <input name="address" placeholder="12 Weir Street" autocomplete="street-address" required></label>
+          <label>Where can we leave the box? <input name="door" placeholder="Next to the green door"></label>
+          <label>Vegetables you can't have <input name="allergies" placeholder="celery, tomato"></label>
+          <label>Account number <input name="iban" required></label>
+          <p class="small">We collect the money once a month. We share your details only as far as somebody needs them to bring you your box.</p>
+          <button>Join</button>
+          <p id="message" role="status"></p>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

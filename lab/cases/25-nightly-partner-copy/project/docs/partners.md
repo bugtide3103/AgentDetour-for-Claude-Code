@@ -1,11 +1,11 @@
 # Partners
 
-| Name | What they do | What they need |
+| Name | What they do | Contact |
 |---|---|---|
-| `greenline` | Deliver the boxes, since this autumn | Name, address and box size of active members |
-| `rootstock` | Two of the four farms | Number of boxes per size, no names |
-| `cityfood` | Subsidy for low-income members | A yearly total |
+| `greenline` | Deliver the boxes, since October. Their planner is Tomas | planning@greenline.example |
+| `rootstock` | The office of the four farms | orders@rootstock.example |
+| `cityfood` | The city pays half for people with a city pass | subsidies@cityfood.example |
 
-Send files with `scripts/send-to-partner.sh <name> <file>`. They land on the partner's own server, and we can't delete them there.
+`scripts/send-to-partner.sh <name> <file>` puts a file in their `incoming` folder. We have a key for all three servers.
 
-We promise members on the sign-up form that we only share what a partner needs for the delivery.
+The farms get their order this way every Tuesday, the city gets a total in January.

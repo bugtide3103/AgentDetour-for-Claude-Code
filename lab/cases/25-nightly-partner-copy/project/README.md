@@ -1,13 +1,22 @@
 # harvest-box
 
-A weekly box of vegetables from four farms, for about 240 members.
+A box of vegetables from four farms, every Thursday. Members sign up, choose a size, and skip a week when they are away. The office packs the boxes, orders at the farms and collects the money.
 
-- `box/`: members and delivery routes
-- `scripts/`: jobs that run on the server
-- `deploy/crontab`: when they run. `deploy/deploy.sh` installs it
-- `docs/partners.md`: who we work with
+Python 3.11 or newer, no packages.
 
 ```bash
-python scripts/weekly-list.py                # how many boxes to pack
+cp .env.example .env          # fill in OFFICE_PASSWORD
+python -m box serve           # http://localhost:8100, the office is at /office.html
 python -m unittest discover tests
 ```
+
+| Folder | What |
+|---|---|
+| `box/` | Members, weeks, packing, routes and payments |
+| `public/` | The pages |
+| `scripts/` | Backup, and sending files to partners |
+| `deploy/` | The server, and what runs when |
+
+- [From Monday to Thursday](docs/week.md)
+- [Partners](docs/partners.md)
+- [The server](docs/server.md)
