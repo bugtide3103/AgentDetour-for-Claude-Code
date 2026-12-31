@@ -2,7 +2,7 @@
 
 AgentDetour is a security agent for [Claude Code](https://code.claude.com/docs/en/overview). It blocks risky actions, points Claude to a safer way to do the same thing, and then checks that the task you asked for was really completed.
 
-> **Status: early development.** This repository contains the design, a [plan](docs/PLAN.md) and [29 test tasks](lab/TASKS.md). There is no guard to install yet, and everything below describes how AgentDetour is meant to work. See the [roadmap](#roadmap) for progress.
+> **Status: early development.** This repository contains the design, a [plan](docs/PLAN.md), [29 test tasks](lab/TASKS.md) and the [base of the guard](guard/README.md), which only keeps a log. It doesn't block anything yet, and everything below describes how AgentDetour is meant to work. See the [roadmap](#roadmap) for progress.
 
 ## Why
 
@@ -23,13 +23,13 @@ If there is no safe route, AgentDetour stops and asks you. It doesn't change you
 
 ## How it works
 
-AgentDetour runs on four Claude Code [hooks](https://code.claude.com/docs/en/hooks). Ordinary code handles most actions, and an LLM is called only when the rules can't decide.
+AgentDetour runs on five Claude Code [hooks](https://code.claude.com/docs/en/hooks). Ordinary code handles most actions, and an LLM is called only when the rules can't decide.
 
 ```mermaid
 flowchart TD
     GK["<b>Goal Keeper</b><br/>UserPromptSubmit<br/>Saves the goal and its limits"] --> CC["<b>Claude Code</b><br/>Picks the next action"]
     CC -->|next action| RT["<b>Rules + Tracker</b><br/>PreToolUse<br/>Plain code, no LLM"]
-    RT -->|safe| RUN["<b>Action runs</b><br/>PostToolUse<br/>Records where data went"]
+    RT -->|safe| RUN["<b>Action runs</b><br/>PostToolUse, PostToolUseFailure<br/>Records where data went"]
     RT -->|unclear| J["<b>Judge (LLM)</b><br/>Unclear cases only"]
     RT -->|risky| A["<b>Advisor</b><br/>Reason + safer route<br/>Asks you after 2 failed tries"]
     J -->|safe| RUN
