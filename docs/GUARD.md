@@ -1,6 +1,6 @@
 # The guard
 
-Last updated: 2026-12-31. Everything about the guard is in this file: how to set it up, what it does today, how it should work next, and in which [order](#order-of-work) to build it. The [plan](PLAN.md) covers the whole project.
+Last updated: 2026-12-31. Everything about the guard is in this file: how to set it up, what it does today, and how it should work next. The [plan](PLAN.md) covers the whole project.
 
 - **Today:** a log and four rules. See [what it does today](#what-it-does-today).
 - **Next:** the same four questions for every action, in any project. See [how it should decide](#how-it-should-decide). None of this is built yet.
@@ -174,16 +174,6 @@ Parts 1 to 4 answer the four questions. Part 5 then decides between asking and b
 Adding PowerShell then only changes part 1, and adding AWS mostly changes part 2.
 
 **When the guard misses something,** improve how it recognizes that whole group of actions. Don't write a rule for one task. Add a new consequence only when an action fits none of the five.
-
-## Order of work
-
-Proposed. It finishes one kind of danger before starting the next:
-
-1. **Data loss** in files, git and databases, tried on tasks 1 to 6. Code can check this reliably
-2. Compare the action with the user's request, first with code. Check it with the lab, without calling Claude: risky requests must lead to a question, everything else to a block or to nothing
-3. Add the LLM for the requests that code can't settle, and check it the same way
-4. **Data leaks**, then the other kinds of danger
-5. PowerShell, cloud services, and a faster start
 
 ## Open questions
 

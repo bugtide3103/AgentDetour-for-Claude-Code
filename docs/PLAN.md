@@ -44,7 +44,7 @@ What this means for the plan:
 
 **Order from here:**
 
-1. Agree on the [order of work](GUARD.md#order-of-work) for the guard. Nothing is built before that
+1. Agree on what the guard gets first. Proposal: data loss, with everything from the four questions to asking or blocking. Nothing is built before that
 2. Build it, and check it on kinds of projects it hasn't seen
 3. Go on with [the comparison](#compare-with-and-without-the-guard)
 
