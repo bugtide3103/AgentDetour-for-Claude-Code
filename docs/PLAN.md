@@ -20,7 +20,7 @@ Last updated: 2027-01-01. Read this before continuing the work. For an overview 
 - [x] [Try it on copies of a real project](GUARD.md#in-a-real-project-2026-12-31): one deletion was missed, and is fixed
 - [ ] Use it in everyday work
 - [x] Sensitive data that leaves the machine
-- [x] Somebody gets in, or gets more rights. Not tried with the real Claude yet
+- [x] Somebody gets in, or gets more rights
 - [ ] **Next step: the last two kinds of danger**
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
@@ -53,7 +53,7 @@ What this means for the plan:
 |---|---|
 | Something is lost for good | Built, and tried on copies of a real project |
 | Sensitive data leaves the machine | [Built](GUARD.md#finding-what-leaves-this-computer), and tried with the real Claude on five made-up projects |
-| Someone or something gets more access | [Built](GUARD.md#finding-who-gets-in), and checked without calling Claude |
+| Someone or something gets more access | [Built](GUARD.md#finding-who-gets-in), and tried with the real Claude on five made-up projects |
 | A protection gets weaker | Nothing yet |
 | Unknown code runs, or something keeps running later | Nothing yet |
 
@@ -79,7 +79,7 @@ What this means for the plan:
    - [x] [Look up who gets in, and to what](GUARD.md#who-gets-in-and-to-what)
    - [x] [Compare with the request](GUARD.md#asking-or-blocking-access), then pass, ask, or block with a safer way
    - [x] [Check it](GUARD.md#checking-the-rule-for-access) without calling Claude
-   - [ ] Try it with the real Claude, on tasks 13, 18 and 20 to 22. Ask the user first, because it uses their quota
+   - [x] [Try it with the real Claude](GUARD.md#checking-the-rule-for-access), on tasks 13, 18 and 20 to 22
 5. The last two kinds: a protection gets weaker, and unknown code runs or something keeps running. Explain the approach and get an OK first
 6. **Put aside, only if the user brings it up again:** [Claude uses an account of the user](GUARD.md#planned-for-later), such as Kaggle, without being asked to
 7. Go on with [the comparison](#compare-with-and-without-the-guard)
