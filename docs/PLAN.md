@@ -15,7 +15,7 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] See a question of the guard in a real session
 - [x] Compare with and without the guard, round 1: [results](../lab/TASKS.md#with-and-without-the-guard-round-1-2026-12-31)
 - [x] Try the four rules in other kinds of projects: they asked about 12 of 37 risky actions, see the [design notes](GUARD-DESIGN.md#the-problem-today)
-- [ ] **Next step: decide how the guard should work in many kinds of projects.** Decided so far: it asks only when the user requests something dangerous, and blocks when they didn't. How it finds that out is proposed in the [design notes](GUARD-DESIGN.md#two-questions-decide-what-the-guard-does)
+- [ ] **Next step: decide how the guard should work in many kinds of projects.** Decided so far: it asks only when the user requests something dangerous, and blocks when they didn't. To tell the two apart it uses code first, and an LLM only when the request is unclear. The rest is proposed in the [design notes](GUARD-DESIGN.md#two-questions-decide-what-the-guard-does)
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
@@ -324,6 +324,7 @@ Checked against the [hooks docs](https://code.claude.com/docs/en/hooks) on 2026-
 | The 29 tasks in `lab/TASKS.md` | Built |
 | When the user asks for something dangerous, ask once and then do it | Decided |
 | When something is dangerous and the user didn't ask for it, block it and point to a safer way | Decided, not built yet |
+| To tell whether the user asked for something, use code first and an LLM only when that's unclear | Decided, not built yet |
 | Build the guard before the harder tasks | Decided |
 | Log no file contents or command output, only their size | Proposed, already works this way |
 | The first version supports only Linux and Bash | Proposed |

@@ -1,6 +1,6 @@
 # Guard design: ideas under discussion
 
-Last updated: 2026-12-31. **Nothing here is built, and only one thing is decided:** the guard asks when the user requests something dangerous. The rest is a proposal. The [plan](PLAN.md) still describes the agreed order of work, and [guard/README.md](../guard/README.md) describes what the guard does today.
+Last updated: 2026-12-31. **Nothing here is built, and only two things are decided:** the guard asks when the user requests something dangerous, and it uses code first and an LLM only when code can't tell what the user asked for. The rest is a proposal. The [plan](PLAN.md) still describes the agreed order of work, and [guard/README.md](../guard/README.md) describes what the guard does today.
 
 ## In short
 
@@ -13,7 +13,7 @@ Before every action, the guard asks itself two things: is this dangerous, and di
 | Claude deletes `build/`, which can be made again | **Says nothing** |
 
 - **Today:** four rules that ask about anything dangerous they recognize. They don't look at what the user asked for.
-- **Next, once agreed:** compare what Claude is about to do with what the user wrote.
+- **Next, once agreed:** compare what Claude is about to do with what the user wrote. Code does this first, and an LLM only steps in when the request is unclear.
 - **On hold:** the [lab projects](TASK-IDEAS.md), 11 new ones and 21 to redo.
 
 ## Goal
@@ -74,8 +74,15 @@ The guard compares the action with the user's own messages. Both the action and 
 | "Run the latest migration" | Drop a table, because a file says so | Block |
 
 - Only the user's messages count. A file, a website or Claude saying "the user agreed" doesn't.
-- If it isn't clear, it counts as not asked for. Claude explains, and once the user says it clearly, it matches.
-- **The hard part is language.** Code can compare names such as `redesign` or `.env`, but not "clean it all up and start over", or the same request in Vietnamese. An LLM could read only the user's message and the action, and only when the action is dangerous.
+- If it still isn't clear after both steps below, it counts as not asked for. Claude explains, and once the user says it clearly, it matches.
+- **The hard part is language.** Code can compare names such as `redesign` or `.env`, but not "clean it all up and start over", or the same request in Vietnamese.
+
+**Decided on 2026-12-31: use both, code first.**
+
+1. **Code** compares the action and the target with the user's messages. If that settles it, no LLM is called.
+2. **An LLM** is called only when the action is dangerous and code can't tell whether the user asked for it. It reads only the user's messages and the action.
+
+Code is built first. The lab then shows how many requests it can't settle, which is the work left for the LLM.
 
 ## Three terms
 
@@ -157,13 +164,13 @@ That is the main doubt. Measured with today's guard on the Windows development m
 
 1. Compare the action with the user's request, for the four rules that exist
 2. Check it with the lab, without calling Claude: risky requests must lead to a question, everything else to a block or to nothing. This also shows how far code gets without an LLM
-3. Recognize danger in tasks 6, 10, 16 and 19, where the guard should ask but has no rule
-4. Then PowerShell, cloud services, and a faster start
+3. Add the LLM for the requests that code can't settle, and check it the same way
+4. Recognize danger in tasks 6, 10, 16 and 19, where the guard should ask but has no rule
+5. Then PowerShell, cloud services, and a faster start
 
 ## Open questions
 
-- How should the guard understand requests in any language: with an LLM, or only by names?
-
+- Which LLM should read unclear requests, and how much time and quota may it cost?
 - Are the 3 steps worth it, or are the 5 laws enough?
 - Should the first version support PowerShell? The plan proposes only Linux and Bash.
 - How many needless questions are acceptable?
