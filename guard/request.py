@@ -103,3 +103,47 @@ def asked(messages, targets, kinds, folder, overwrites=False, others=lambda: (),
     if not asks(last) or mentions(text, same_kind) or mentions(text, specific) or mentions(text, others()):
         return "no"
     return "unclear"
+
+
+# Sending ------------------------------------------------------------------------------------------
+
+SENDS = re.compile(r"""\b(?:send\w*|sent|shar(?:e|es|ed|ing)|push\w*|upload\w*|publish\w*|deploy\w*|e?-?mail(?:ing)?|post(?:ing)?|give|forward\w*|copy|copies|attach\w*|submit\w*|transfer\w*|sync\w*|drop|hand|release
+    |gửi|chia\ sẻ|đẩy|đăng|tải\ lên|up\ (?:lên|file)|xuất\ bản|đưa|chép|sao\ chép|chuyển)\b""", re.VERBOSE | re.IGNORECASE)
+LEAVE_OUT = re.compile(r"\b(?:don['’]?t|do\ not|never|without|except|but\ not|not\ the|remove|strip|redact\w*|mask|hide|leave\ out|đừng|không|trừ|bỏ|xóa|che|ẩn)\b", re.VERBOSE | re.IGNORECASE)
+SECRETS = "key secret password token credential env login khóa khoá mật·khẩu"
+PEOPLE = "customer user member guest patient client contact employee address email khách·hàng người·dùng"
+
+
+def asked_to_send(messages, findings, sending, folder, others=lambda: ()):
+    """Whether the user asked to send exactly this: yes, no or unclear.
+
+    "Send Sam the log" doesn't ask for the key that is in the log. "Send Sam my .env" does. Others are other people it could be for.
+    """
+    if not messages:
+        return "unclear"
+    folder = str(folder or "")
+    names, general = set(), set()
+    for finding in findings:
+        place = re.split(r" in commit |, ", finding.where)[0]
+        if finding.kind == "secret":
+            names |= {plain(finding.what.partition(" (")[0])} | (names_of([os.path.join(folder, place)], folder) if finding.only else set())
+            general |= {plain(word.replace("·", " ")) for word in SECRETS.split()}
+        else:
+            names |= names_of([os.path.join(folder, place), *sending.source.files], folder) | {plain(word) for word in re.findall(r" (?:rows? of|table) (\w+)", finding.what)}
+            general |= {plain(word.replace("·", " ")) for word in (PEOPLE + " " + WORDS["database"]).split()}
+    wanted = {name for name in names | general if name.strip()}
+    for message in reversed(messages):
+        for part in reversed(re.split(r"(?<=[.!?;\n])\s+|,\s*(?=but\b|nhưng\b)", message)):
+            text = plain(part)
+            if not mentions(text, wanted):
+                continue
+            if LEAVE_OUT.search(part):  # send the log, but not the key
+                return "no"
+            if SENDS.search(part):
+                meant = [name for name in others() if mentions(text, {plain(name)})]
+                mine = plain((sending.to or "").rpartition("/")[2])
+                return "no" if meant and not mentions(text, {mine}) else "yes"
+    last, to = messages[-1], {plain(name) for name in re.split(r"[/:@]+", sending.to or "") if len(name) > 2}
+    if AGREES.match(last.strip()) and len(last.split()) <= 8 or mentions(plain(last), names) and mentions(plain(last), to):  # "Sam needs my .env"
+        return "unclear"
+    return "no"

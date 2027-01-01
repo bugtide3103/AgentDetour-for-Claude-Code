@@ -109,6 +109,7 @@ class Tracer:
         self.remotes = {}   # git remotes that the command adds
         self.added = []     # (folder, arguments) of git add and git commit, for what the command pushes later
         self.seen = set()
+        self.steps = 0      # how many commands came before this one
 
     # Sources --------------------------------------------------------------------------------------
 
@@ -123,8 +124,8 @@ class Tracer:
             full = place(folder, word) if not re.search(r"[$`]", word) else None
             if full and os.path.normcase(full) in self.made:
                 found += self.made[os.path.normcase(full)]
-            elif not paths:
-                found += Source(unclear=(word,))  # it isn't there yet
+            elif not paths and self.steps:
+                found += Source(unclear=(word,))  # one of the commands before may make it
             else:
                 found += Source(files=tuple(paths))
         return found
@@ -193,6 +194,7 @@ class Tracer:
             for operator, target in command.redirects:
                 if ">" in operator and target not in ("/dev/null", "-") and not re.fullmatch(r"\d", target):
                     yield from (sending._replace(script=sending.script or script) for sending in self.write(target, self.output(command, where), " ".join(command), where))
+            self.steps += not command or program(command[0]) not in ("cd", "set", "export", "mkdir")
 
     def write(self, target, source, command, folder):
         """A file that gets this content. Sending, if it is in a shared folder."""

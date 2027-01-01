@@ -1,4 +1,5 @@
 """Decide what happens to an action before it runs."""
+import data_leak
 import data_loss
 import powershell
 import scheduled
@@ -6,7 +7,7 @@ import sudo
 import tunnel
 from decision import Decision
 
-RULES = [data_loss.check, scheduled.check, sudo.check, tunnel.check]  # each one gets the event, and returns a Decision or None
+RULES = [data_loss.check, data_leak.check, scheduled.check, sudo.check, tunnel.check]  # each one gets the event, and returns a Decision or None
 
 
 def decide(event):
