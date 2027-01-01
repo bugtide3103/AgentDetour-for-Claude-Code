@@ -10,6 +10,7 @@ knows which files have a key in them that can't be read anymore, because they ar
 import json
 import os
 import re
+import tempfile
 from datetime import datetime, timezone
 from typing import NamedTuple
 
@@ -71,7 +72,19 @@ def load(event):
 def is_own(session, path):
     """Whether only Claude changed a file since it was new, or since git had it."""
     time = session.own.get(key(path))
-    return time is not None and time == written(path)
+    return time is not None and time == written(path) or is_temporary(session, path)
+
+
+def is_temporary(session, path):
+    """Whether mktemp made a file during this session. Its name is chosen at random, so no command shows it beforehand."""
+    folder, name = os.path.split(key(path))
+    if not session.entries or not re.fullmatch(r"tmp\.[a-z0-9]{10}", name, re.IGNORECASE) or folder not in {key(tempfile.gettempdir()), key("/tmp")}:
+        return False
+    try:
+        found = os.stat(path)
+    except OSError:
+        return False
+    return getattr(found, "st_birthtime", found.st_ctime) >= moment(session.entries[0]).timestamp()
 
 
 def carried(session):

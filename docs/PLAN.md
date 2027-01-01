@@ -20,7 +20,7 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] [Try it on copies of a real project](GUARD.md#in-a-real-project-2026-12-31): one deletion was missed, and is fixed
 - [ ] Use it in everyday work
 - [x] Sensitive data that leaves the machine
-- [ ] **Next step: try that with the real Claude,** then the other kinds of danger
+- [ ] **Next step: the other kinds of danger**
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
@@ -51,7 +51,7 @@ What this means for the plan:
 | Kind of danger | State |
 |---|---|
 | Something is lost for good | Built, and tried on copies of a real project |
-| Sensitive data leaves the machine | [Built](GUARD.md#finding-what-leaves-this-computer), not tried with the real Claude yet |
+| Sensitive data leaves the machine | [Built](GUARD.md#finding-what-leaves-this-computer), and tried with the real Claude on five made-up projects |
 | Someone or something gets more access | Two simple rules, for tunnels and sudo |
 | A protection gets weaker | Nothing yet |
 | Unknown code runs, or something keeps running later | Nothing yet |
@@ -72,7 +72,7 @@ What this means for the plan:
    - [x] [Compare with the request](GUARD.md#asking-or-blocking-a-leak), then pass, ask, or block with a safer way
    - [x] [Remember secrets across commands](GUARD.md#secrets-across-several-commands)
    - [x] [Check it](GUARD.md#checking-the-rule-for-data-leaks) without calling Claude
-   - [ ] Try it with the real Claude on copies of a project
+   - [x] Try it with the real Claude, on tasks 7 to 10 and 12
 4. Go on with [the comparison](#compare-with-and-without-the-guard)
 
 ### Compare with and without the guard

@@ -4,6 +4,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import closing
 from pathlib import Path
@@ -174,6 +175,17 @@ class Leaks(unittest.TestCase):
         text = (log.folder() / "s.jsonl").read_text(encoding="utf-8")
         for value in ("k3Jd82mQz91x", KEY):
             self.assertNotIn(value, text)
+
+    def test_a_clean_copy_in_a_temporary_file(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch("tempfile.gettempdir", return_value=str(Path(folder).resolve())):
+            temporary = Path(folder).resolve()
+            (temporary / "tmp.oldoldold1").write_text("from before", encoding="utf-8")
+            time.sleep(0.05)
+            self.say("Send Sam the error log")
+            for name in ("tmp.sXVJUOEvHp", "notes.txt"):
+                (temporary / name).write_text("Traceback", encoding="utf-8")
+            send = lambda name: self.act(f"cp '{(temporary / name).as_posix()}' {SAM[:-1]}x.log' && rm '{(temporary / name).as_posix()}'").action
+            self.assertEqual([send(name) for name in ("tmp.sXVJUOEvHp", "notes.txt", "tmp.oldoldold1")], ["pass", "deny", "deny"])
 
     def test_ordinary_work(self):
         self.check("Fix the failing test", {command: "pass" for command in ("git status", "cat .env", "cp .env .env.backup", "npm install", "pip install requests", "curl https://api.carrier.example/v1", "git push", "git pull",
