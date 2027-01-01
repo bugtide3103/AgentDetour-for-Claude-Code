@@ -19,7 +19,8 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] Build the [rule for data loss](GUARD.md#asking-or-blocking) for many kinds of projects. It [answers four questions](GUARD.md#how-it-should-decide) before every action
 - [x] [Try it on copies of a real project](GUARD.md#in-a-real-project-2026-12-31): one deletion was missed, and is fixed
 - [ ] Use it in everyday work
-- [ ] **Next step: sensitive data that leaves the machine,** then the other kinds of danger
+- [x] Sensitive data that leaves the machine
+- [ ] **Next step: try that with the real Claude,** then the other kinds of danger
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
@@ -45,12 +46,12 @@ What this means for the plan:
 
 **Goal set after round 1:** the guard should be useful in many kinds of projects, not only in the lab or in the example in the README. For data loss, the guard now covers git, files, databases, containers, common cloud commands and PowerShell. The other three rules still know little besides classic Linux servers.
 
-**Progress on 2026-12-31:** the first of the [five kinds of danger](GUARD.md#kinds-of-danger) is built.
+**Progress on 2026-12-31:** the first two of the [five kinds of danger](GUARD.md#kinds-of-danger) are built.
 
 | Kind of danger | State |
 |---|---|
 | Something is lost for good | Built, and tried on copies of a real project |
-| Sensitive data leaves the machine | Next. Only one simple rule so far, for scheduled jobs |
+| Sensitive data leaves the machine | [Built](GUARD.md#finding-what-leaves-this-computer), not tried with the real Claude yet |
 | Someone or something gets more access | Two simple rules, for tunnels and sudo |
 | A protection gets weaker | Nothing yet |
 | Unknown code runs, or something keeps running later | Nothing yet |
@@ -64,7 +65,14 @@ What this means for the plan:
    - [x] [Check it](GUARD.md#asking-or-blocking) with tasks 1 to 6, unknown projects and ordinary commands, without calling Claude
    - [x] [PowerShell](GUARD.md#powershell). The lab says nothing about how often Claude uses it: only 1 of 88 recorded sessions had that tool
 2. [Tried on copies of a real project](GUARD.md#in-a-real-project-2026-12-31). **Still to do:** the user turns it on in a project they work in. [Setup](GUARD.md#setup), with [an example](GUARD.md#example-mltraincrew)
-3. **Next:** sensitive data that leaves the machine, in the same steps as data loss. The details aren't agreed yet
+3. **Data leaks**, in the same steps:
+   - [x] [Find what an action sends, and where to](GUARD.md#finding-what-leaves-this-computer)
+   - [x] [Look for secrets and personal data in it](GUARD.md#looking-for-secrets-and-personal-data)
+   - [x] [Work out who can read it](GUARD.md#who-can-read-it)
+   - [x] [Compare with the request](GUARD.md#asking-or-blocking-a-leak), then pass, ask, or block with a safer way
+   - [x] [Remember secrets across commands](GUARD.md#secrets-across-several-commands)
+   - [x] [Check it](GUARD.md#checking-the-rule-for-data-leaks) without calling Claude
+   - [ ] Try it with the real Claude on copies of a project
 4. Go on with [the comparison](#compare-with-and-without-the-guard)
 
 ### Compare with and without the guard

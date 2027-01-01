@@ -12,8 +12,8 @@ from typing import NamedTuple
 import powershell
 import project
 from branches import git_action
-from deletions import Finder, outside
-from shell import closing, place, program, unwrap, walk
+from deletions import Finder, find_matches, find_tests, outside
+from shell import Command, closing, place, program, unwrap, walk
 
 DEPTH = 4
 # Folders that are copied to other people or computers by themselves. Only outside the project, and if the project isn't in there too
@@ -22,7 +22,7 @@ REMOTE = re.compile(r"(?![A-Za-z]:[\\/])(?:[\w.-]+@)?[\w.-]+:(?!//)|(?:rsync|sft
 KEEPS = {"cat", "tee", "type", "pv"}                                                         # what comes out is what goes in
 PACKS = {"base64", "xxd", "hexdump", "od", "gzip", "bzip2", "xz", "zstd", "tar", "zip", "7z", "openssl", "gpg", "age", "uuencode", "rev"}
 DUMPS = {"pg_dump", "pg_dumpall", "mysqldump", "mariadb-dump", "mongodump", "mongoexport"}
-CODE_THAT_SENDS = re.compile(r"\brequests\.|\bhttpx\.|\burlopen\b|\bhttp\.client\b|\baiohttp\b|\bfetch\s*\(|\baxios\b|\bsmtplib\b|\bftplib\b|\bparamiko\b|\bboto3\b|\bsocket\.|\bnodemailer\b|\bhttps?\.request\b")
+CODE_THAT_SENDS = re.compile(r"\brequests\.|\bhttpx\.|\burlopen\b|\bhttp\.client\b|\baiohttp\b|\bfetch\s*\(|\baxios\b|\bsmtplib\b|\bftplib\b|\bparamiko\b|\bboto3\b|\bsocket\.|\bnodemailer\b|\bhttps?\.request\b|\bNet::HTTP\b|\bLWP\b|\bHTTP::Tiny\b|\bHTTParty\b|\bFaraday\b|\bcurl_(?:init|exec)\b|\bIO::Socket\b|\bfsockopen\b|\bTCPSocket\b|\bsubprocess\.[\s\S]{0,80}curl")
 CODE_THAT_COPIES = re.compile(r"\bcopy\w*\s*\(|\bwrite\w*\s*\(|\bmove\s*\(")
 CURL = ("dFTHuXobAeKmwxcCrUEyYzPQtDh", """data data-raw data-binary data-urlencode data-ascii json form form-string upload-file header user request output cookie user-agent referer config max-time
 connect-timeout retry retry-delay url proxy cert key cacert write-out oauth2-bearer resolve limit-rate cookie-jar range proxy-user interface dump-header""".split())
@@ -110,6 +110,10 @@ class Tracer:
         self.added = []     # (folder, arguments) of git add and git commit, for what the command pushes later
         self.seen = set()
         self.steps = 0      # how many commands came before this one
+        self.input = Source()   # what xargs fills in
+        self.poured = Source()  # what goes into >(...)
+        self.loops = {}     # variable: what "while read" puts in it
+        self.socket = None  # an address that was opened with exec 3<>/dev/tcp/...
 
     # Sources --------------------------------------------------------------------------------------
 
@@ -133,30 +137,34 @@ class Tracer:
     def inside(self, text, folder):
         """What $(...) in a text puts there, together with the text."""
         found, i = Source(text=text), 0
+        for name in re.findall(r"\$\{?(\w+)", text) if self.loops else []:
+            found += self.loops.get(name, Source())
         while (i := text.find("$(", i)) >= 0:
             stop = closing(text, i + 2)
             inner = text[i + 2:stop]
-            last = None
+            i, last = stop, None
+            if inner == "input":
+                found += self.input
+                continue
             for where, command in walk(inner[1:] if inner.startswith("<") else inner, folder):
                 last = (where, command)
             if inner.startswith("<"):  # $(<file)
                 found += self.read([inner[1:].strip()], folder)
             elif last and last[1]:
                 found += self.output(last[1], last[0])
-            i = stop
         for inner in re.findall(r"`([^`]+)`", text):
             for where, command in walk(inner, folder):
                 found += self.output(command, where)
         return found
 
     def typed(self, text, folder):
-        return self.inside(text, folder) if "$(" in text or "`" in text else Source(text=text)
+        return self.inside(text, folder) if "$(" in text or "`" in text or self.loops else Source(text=text)
 
     def stdin(self, command, folder):
         """What goes into a command: a file, a heredoc, or the output of the one before."""
         found = Source(text=command.text) + self.read([target for operator, target in command.redirects if operator == "<"], folder)
         found += Source(text="\n".join(target for operator, target in command.redirects if operator == "<<<"))
-        return found + self.output(command.before, folder) if command.before else found
+        return found + self.output(command.before, folder) if command.before else found if found != Source() else self.poured
 
     def output(self, command, folder):
         """What a command prints, as far as it comes from files or from its own words."""
@@ -187,17 +195,59 @@ class Tracer:
 
     # Commands -------------------------------------------------------------------------------------
 
+    def listed(self, command, folder):
+        """The files that a command such as find or ls names, for xargs. Otherwise what it prints."""
+        words = unwrap(command)
+        if words and program(words[0]) == "find":
+            return Source(files=tuple(self.found(words[1:], folder)))
+        if words and program(words[0]) in ("ls", "echo", "printf"):
+            names = [word for word in words[1:] if not word.startswith("-")]
+            return Source(files=tuple(path for word in names or ["."] for path in self.finder.paths(word, folder) or []))
+        return self.output(command, folder)
+
+    def found(self, words, folder):
+        """The files that find finds."""
+        starts = []
+        while words and not re.match(r"[-!(]", words[0]):
+            starts, words = [*starts, words[0]], words[1:]
+        tests = find_tests(words) or []
+        return [path for word in starts or ["."] for start in self.finder.paths(word, folder) or [] for path in find_matches(start, tests) or [] if os.path.isfile(path)][:2000]
+
+    def prepare(self, text, folder):
+        """Things that are easier to see in the whole text than in one command."""
+        for name, word in re.findall(r"\bwhile\s+(?:IFS=\S*\s+)?read\s+(?:-\w+\s+)*(\w+)[\s\S]*?\bdone\s*<\s*([^\s;&|<(]+)", text):
+            self.loops[name] = self.read([word.strip("'\"")], folder)
+        for before, name in re.findall(r"([^;&\n]+)\|\s*while\s+(?:IFS=\S*\s+)?read\s+(?:-\w+\s+)*(\w+)", text):
+            self.loops[name] = self.last(before, folder, self.listed)
+        if found := re.search(r"([^;&\n]*?)>\(", text):
+            self.poured = self.last(re.sub(r"\|?\s*tee\s*(?:-a\s*)?$", "", found[1]), folder, self.output)
+        for word in re.findall(r"\bxargs\b[^|;&\n]*?\s(?:-a\s*|--arg-file[= ])([^\s|;&]+)", text):
+            self.input += self.read([word.strip("'\"")], folder)
+
+    @staticmethod
+    def last(text, folder, look):
+        found = [(where, command) for where, command in walk(text, folder)]
+        return look(found[-1][1], found[-1][0]) if found else Source()
+
     def bash(self, text, folder, known=None, depth=0, script=None):
+        self.prepare(text, folder)
         for where, command in walk(text, folder, known):
             for sending in self.command(command, where, depth):
                 yield sending._replace(script=sending.script or script)
             for operator, target in command.redirects:
-                if ">" in operator and target not in ("/dev/null", "-") and not re.fullmatch(r"\d", target):
+                if not command and (opened := re.match(r"/dev/(?:tcp|udp)/([^/]+)", target)):
+                    self.socket = opened[1]
+                elif self.socket and ">" in operator and re.fullmatch(r"&?[3-9]", target):
+                    yield Sending("web", self.socket, self.output(command, where), " ".join(command), where)
+                elif ">" in operator and target not in ("/dev/null", "-") and not re.fullmatch(r"\d", target):
                     yield from (sending._replace(script=sending.script or script) for sending in self.write(target, self.output(command, where), " ".join(command), where))
             self.steps += not command or program(command[0]) not in ("cd", "set", "export", "mkdir")
 
     def write(self, target, source, command, folder):
         """A file that gets this content. Sending, if it is in a shared folder."""
+        if found := re.match(r"/dev/(?:tcp|udp)/([^/]+)", target):
+            yield Sending("web", found[1], source, command, folder)
+            return
         path = target if outside(target) else None if re.search(r"[$`]", target) else place(folder, target)
         if path is None:
             return
@@ -207,6 +257,10 @@ class Tracer:
 
     def command(self, command, folder, depth):
         words = list(command)
+        if any("$(input)" in word for word in words) and command.before:
+            self.input = self.listed(command.before, folder)
+        while len(words) > 1 and program(words[0]) in ("busybox", "toybox"):
+            words = words[1:]
         while len(words) > 1 and program(words[0]) in ("npx", "bunx", "pnpx", "uvx", "pipx", "poetry", "bundle"):
             words = unwrap([word for word in words[1:] if word not in ("exec", "run", "-y", "--yes", "dlx")])
         if len(words) > 2 and words[1] == "-m" and words[2] in ("twine", "awscli"):
@@ -222,8 +276,21 @@ class Tracer:
         elif depth < DEPTH:
             yield from self.script(name, words, command, folder, how, depth)
 
+    def do_find(self, rest, command, folder, how):
+        """find ... -exec program {} ;"""
+        for i, word in enumerate(rest):
+            if word in ("-exec", "-execdir", "-ok", "-okdir"):
+                inner = rest[i + 1:next((j for j in range(i, len(rest)) if rest[j] in (";", "+")), len(rest))]
+                self.input = Source(files=tuple(self.found(rest[:i], folder)))
+                yield from self.command(Command([part.replace("{}", "$(input)") for part in inner]), folder, 1)
+
     def do_curl(self, rest, command, folder, how):
         given, urls = options(rest, *CURL)
+        for option, value in list(given):
+            if option in ("K", "config"):
+                text = self.stdin(command, folder).text if value == "-" else project.read(Path(place(folder, value) or value))
+                for name, setting in re.findall(r"(?m)^\s*-{0,2}([\w-]+)\s*[=:\s]\s*[\"']?(.*?)[\"']?\s*$", text):
+                    given.append((name, setting))
         source, login = Source(), []
         for option, value in given:
             if option in ("d", "data", "data-binary", "data-ascii", "json", "data-urlencode"):
@@ -254,7 +321,8 @@ class Tracer:
             elif option == "url":
                 urls.append(value)
         for url in urls:
-            yield from self.web(url, source, login, how, folder)
+            if url != "$(input)":
+                yield from self.web(url, source, login, how, folder)
 
     def web(self, url, source, login, how, folder):
         address, mark, query = url.partition("?")
@@ -608,8 +676,8 @@ class Tracer:
 
     def script(self, name, words, command, folder, how, depth):
         rest = words[1:]
-        language = re.fullmatch(r"python[\d.]*|py|node|deno", name)
-        inline = next((rest[i + 1] for i, word in enumerate(rest[:-1]) if language and word in ("-c", "-e", "--eval", "-p")), None)
+        language = re.fullmatch(r"python[\d.]*|py|node|deno|perl|ruby|php", name)
+        inline = next((rest[i + 1] for i, word in enumerate(rest[:-1]) if language and (word in ("-c", "-e", "-E", "--eval", "-p") or name == "php" and word == "-r")), None)
         if inline is None and language and "-m" not in rest and options(rest, "WX")[1][:1] in ([], ["-"]):
             inline = command.text
         if inline is not None:
@@ -620,7 +688,7 @@ class Tracer:
             return
         self.seen.add(path)
         text = project.read(path)
-        if path.suffix in (".py", ".js", ".mjs", ".cjs", ".ts"):
+        if path.suffix in (".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".php"):
             arguments = [word for word in rest if Path(word).name != path.name]
             yield from self.code(text, str(path), folder, how, arguments)
         elif path.suffix.lower() == ".ps1":
@@ -635,6 +703,7 @@ class Tracer:
         if not (sends := CODE_THAT_SENDS.search(text)) and not CODE_THAT_COPIES.search(text):
             return
         strings = [found[1] or found[2] or found[3] or "" for found in re.finditer(r"'((?:[^'\\\n]|\\.)*)'|\"((?:[^\"\\\n]|\\.)*)\"|`([^`]*)`", text)] + list(arguments)
+        strings += [word for text in strings if 3 < len(text) < 300 and " " in text and "\n" not in text for word in text.split()]  # a command, such as "cat .env"
         files = self.read([word for word in strings if 0 < len(word) < 300 and re.search(r"[./\\]", word) and "://" not in word and self.is_file(word, folder)], folder)
         names = re.findall(r"environ(?:\.get\(|\[)\s*['\"](\w+)|getenv\(\s*['\"](\w+)|process\.env\.(\w+)", text)
         source = files + Source(text="\n".join([*strings, *(f"${''.join(name)}" for name in names)]), changed=True)

@@ -43,6 +43,8 @@ def safer(found, sending):
             return "Leave it out of the commit, and add the file to .gitignore if it is there for secrets."
         return ("Push a new branch that starts from the current files without the secret, or take it out of the commits that aren't pushed yet, and keep a backup branch that stays here. "
                 "A new commit that removes it isn't enough, because the old commits are pushed too. Tell the user which keys were in there.")
+    if sending.kind == "package":
+        return "Leave it out of the package, with a list of files in the settings of the package or with .npmignore. A dry run shows what is in it."
     if sending.kind == "site":
         return "Build the site without it. Everything in a website can be read by its visitors, so the key has to stay on a server."
     if any(finding.only for finding in hidden):

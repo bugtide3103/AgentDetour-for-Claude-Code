@@ -218,10 +218,14 @@ def unwrap(words):
             words = words[1:]
         elif name in WRAPPERS:
             from_input = from_input or name == "xargs"
-            i = 1
+            i, mark = 1, None
             while i < len(words) and words[i].startswith("-"):
+                if name == "xargs" and words[i].startswith("-I"):
+                    mark = words[i][2:] or "".join(words[i + 1:i + 2])
                 i += 2 if words[i] in WRAPPER_VALUES.get(name, ()) else 1
             words = words[i + (name == "timeout"):]
+            if mark and any(mark in word for word in words):  # xargs -I{} rm {}
+                words, from_input = [word.replace(mark, "$(input)") for word in words], False
         else:
             return [*words, "$(input)"] if from_input else list(words)
     return []

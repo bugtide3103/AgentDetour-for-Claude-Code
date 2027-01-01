@@ -49,7 +49,7 @@ VALUES = {  # parameters with a value, and the order of those without a name
     "send-mailmessage": (["to", "from", "subject", "body", "attachments", "smtpserver", "cc", "bcc", "port"], ["to", "subject", "body"]),
 }
 WEB = ["uri", "method", "body", "infile", "headers", "form", "outfile", "contenttype", "useragent", "timeoutsec", "sessionvariable", "websession", "token", "authentication"]
-VALUES |= {"invoke-webrequest": (WEB, ["uri"]), "invoke-restmethod": (WEB, ["uri"])}
+VALUES |= {"start-bitstransfer": (["source", "destination", "transfertype", "displayname", "description", "credential", "priority"], ["source", "destination"]), "invoke-webrequest": (WEB, ["uri"]), "invoke-restmethod": (WEB, ["uri"])}
 SWITCHES = "recurse force confirm whatif append noclobber file directory hidden readonly system name nonewline asbytestream raw leaf parent unique wait nonewwindow passthru verbose debug".split()
 KEYWORDS = {"if", "elseif", "else", "while", "do", "until", "try", "catch", "finally", "switch", "begin", "process", "end", "param", "function", "filter", "return", "throw", "exit"}
 
@@ -548,6 +548,9 @@ class Translator:
             word, block = argument[-1], following[0] if following else None
             if not (isinstance(word, Word) and word.bare and isinstance(block, Block) and block.glued):
                 continue
+            if found := re.search(r"(?i)\.?(Upload(?:File|String|Data|Values)(?:Async|TaskAsync)?|(?:Post|Put)(?:AsJson)?Async)\ue001?$", word):
+                self.web_client(found[1], block)
+                return True
             if found := re.search(r"(?i)\[(?:System\.)?IO\.(File|Directory)\]::(Delete|Move|WriteAll\w+|Create)$", word):
                 statements, _ = read(block.text)
                 given = statements[0][0][0] if statements else []
@@ -670,6 +673,7 @@ class Translator:
         earlier = self.known.pop("_", None)
         if source is not None:
             self.known["_"] = source
+        self.files["_"] = shlex.split(before)[1:] if before and before.startswith("cat ") and "|" not in before else []
         for argument in arguments:
             for part in argument:
                 if isinstance(part, Block) and part.kind == "{":
@@ -702,6 +706,10 @@ class Translator:
     def do_invoke_webrequest(self, given, arguments, source, before):
         """As curl, with what -Body is made of. A table with headers or fields is read as text."""
         words = ["curl"]
+        for name in ("uri", "body", "headers", "form"):  # "https://x.test?d=$text", or @{d=$text}
+            for part in given.get(name, []):
+                inside = re.findall(r"\$\{?(\w+)", part.text) if isinstance(part, Block) else [found[1] for found in REFERENCE.finditer(part) if found[0] != part]
+                words += [word for variable in inside for file in self.files.get(variable.lower(), []) for word in ("-d", f"@{file}")]
         for name, option in (("body", "--data-raw"), ("headers", "-H"), ("form", "--data-raw"), ("token", "--oauth2-bearer")):
             for part in given.get(name, []):
                 if isinstance(part, Block) and part.kind == "#":
@@ -718,6 +726,26 @@ class Translator:
 
     do_invoke_restmethod = do_invoke_webrequest
 
+    def do_start_bitstransfer(self, given, arguments, source, before):
+        if "".join(self.words(given.get("transfertype"))).lower().startswith("upload"):
+            self.emit("curl", *(word for file in self.words(given.get("source")) for word in ("-T", file)), *self.words(given.get("destination")))
+
+    def web_client(self, method, block):
+        """A method that uploads a file or a text. The address comes first, and what is sent comes last."""
+        statements, _ = read(block.text)
+        parts = statements[0][0][0] if statements and statements[0][0] else []
+        if len(parts) < 2:
+            return
+        address, last, words = parts[0], parts[-1], []
+        name = REFERENCE.fullmatch(last) if isinstance(last, str) else None
+        if method.lower().startswith("uploadfile"):
+            words = [word for file in self.words([last]) for word in ("-T", file)]
+        elif files := self.files.get(name[1], []) if name else self.reads(block.text):
+            words = [word for file in files for word in ("-d", f"@{file}")]
+        elif isinstance(last, str):
+            words = ["--data-raw", *self.words([last])[:1]]
+        self.emit("curl", *words, *self.words([address])[:1])
+
     def reads(self, text):
         """The files that a part of the command reads, as in (Get-Content .env -Raw)."""
         found = []
@@ -727,7 +755,7 @@ class Translator:
                 if arguments and isinstance(arguments[0][0], Word) and self.name(arguments[0][0]) == "get-content":
                     paths = self.paths(self.parameters("get-content", arguments[1:]))
                     found += paths if isinstance(paths, list) else []
-        return found + [path for name in re.findall(r"ReadAll\w+\(\s*['\"]([^'\"]+)", text) for path in [name]]
+        return found + [path for name in re.findall(r"ReadAll\w+\s*\(\s*['\"]([^'\"]+)", text) for path in [name]]
 
     def do_compress_archive(self, given, arguments, source, before):
         self.emit("zip", "-r", *self.words(given.get("destinationpath")), *self.targets(given, source))

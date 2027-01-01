@@ -138,7 +138,7 @@ class Places:
         if kind == "shared":
             return Audience("others", "the folder is copied to other people or computers")
         if kind == "mail":
-            return Audience("others", "mail can't be taken back")
+            return Audience("others", "mail can be forwarded to anyone")
         if kind == "tool":
             return Audience("others", f"it goes to {to}")
         if kind == "web" and ANYBODY.fullmatch(name):
