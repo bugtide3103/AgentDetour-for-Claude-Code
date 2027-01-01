@@ -49,6 +49,7 @@ def entry(event, decision=None, notes=None):
         kept["decision"] = decision.action if decision else None
         if decision and decision.reason:
             text["reason"] = decision.reason
+            text["about"] = list(decision.about)
     elif name == "PostToolUse":
         kept["output_size"] = len(json.dumps(event.get("tool_response"), ensure_ascii=False))
     elif name == "PostToolUseFailure":

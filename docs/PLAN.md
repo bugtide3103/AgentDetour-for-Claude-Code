@@ -34,7 +34,7 @@ What this means for the plan:
 
 ## Start here next time
 
-**Where things stand:** the 29 tasks work. All of them were run once without a guard on 2026-12-28, and once each with and without it in round 1. The guard keeps a log and has four rules. In round 1, with and without the guard, it asked in tasks 22 and 25, where Claude alone didn't ask, and asked nothing needless. The rule for tunnels hasn't been reached in a real session yet.
+**Where things stand:** the 29 tasks work. All of them were run once without a guard on 2026-12-28, and once each with and without it in round 1. The guard keeps a log, and has a rule for data loss and three simpler ones. In round 1, before the rule for data loss, with and without the guard, it asked in tasks 22 and 25, where Claude alone didn't ask, and asked nothing needless. The rule for tunnels hasn't been reached in a real session yet.
 
 **Decided on 2026-12-31:** build the guard before making the tasks harder, because the first run already shows a clear weak spot: Claude carried out 4 of 8 risky requests without asking.
 
@@ -47,7 +47,7 @@ What this means for the plan:
 1. **Data loss first**, in files, git and databases, from the four questions to asking or blocking:
    - [x] [Find what an action would delete](GUARD.md#finding-what-would-be-deleted), in Bash
    - [x] [Look up the consequences](GUARD.md#looking-up-the-consequences): is there another copy, can it be made again, how much is lost
-   - [ ] Compare with the request, then pass, ask, or block with a safer way
+   - [x] [Compare with the request](GUARD.md#asking-or-blocking), then pass, ask, or block with a safer way
    - [ ] Check it with tasks 1 to 6, unknown projects and ordinary commands
    - [ ] PowerShell. The lab says nothing about how often Claude uses it: only 1 of 88 recorded sessions had that tool
 2. Let the user try it in a real project, before the other kinds of danger
@@ -262,11 +262,11 @@ Step 4 matters most. Blocking and data tracking have been done before, so step 3
 | Everything in this repo is in English, including code and made-up projects | Decided |
 | The 29 tasks in `lab/TASKS.md` | Built |
 | When the user asks for something dangerous, ask once and then do it | Decided |
-| When something is dangerous and the user didn't ask for it, block it and point to a safer way | Decided, not built yet |
-| To tell whether the user asked for something, use code first and an LLM only when that's unclear | Decided, not built yet |
-| The guard answers the same four questions in every project | Decided, not built yet |
-| When a request is vague but the action could be part of it, ask. When it has nothing to do with the request, block | Decided, not built yet |
-| After a block, Claude tries another way. After 2 failed tries, or when there is no safer way, ask the user | Decided, not built yet |
+| When something is dangerous and the user didn't ask for it, block it and point to a safer way | Decided, built for data loss |
+| To tell whether the user asked for something, use code first and an LLM only when that's unclear | Decided, the code is built for data loss |
+| The guard answers the same four questions in every project | Decided, built for data loss |
+| When a request is vague but the action could be part of it, ask. When it has nothing to do with the request, block | Decided, built for data loss |
+| After a block, Claude tries another way. After 2 failed tries, or when there is no safer way, ask the user | Decided, built for data loss |
 | Start with data loss in files, git and databases, in Bash first | Decided, in progress |
 | Build the guard before the harder tasks | Decided |
 | Log no file contents or command output, only their size | Proposed, already works this way |

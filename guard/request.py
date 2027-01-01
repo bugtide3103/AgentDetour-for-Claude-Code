@@ -1,0 +1,103 @@
+"""Did the user ask for it? Compares what would be lost with what the user wrote, by names and without an LLM.
+
+  yes      a message asks to delete something, and names it
+  no       no message asks to delete anything, or it names something else
+  unclear  everything in between, such as "clean up the old stuff" or only "ok"
+
+English and Vietnamese. In other languages only the names can match, so the answer is often "unclear" or "no".
+"""
+import os
+import re
+import unicodedata
+from pathlib import Path
+
+# Words for deleting. Too many is better than too few: with a match the guard asks, without one it blocks
+DELETES = re.compile(r"""\b(?:delet\w*|remov\w*|eras\w*|wip(?:e|es|ed|ing)|clear\w*|clean\w*|drop\w*|purg\w*|reset\w*|discard\w*|undo\w*|revert\w*|restor\w*|throw\w*
+    |get(?:ting)?\ rid|empty\w*|prun\w*|trash\w*|overwrit\w*|replac\w*|rewrit\w*|truncat\w*|destroy\w*|nuke\w*|free\ up|start(?:ing)?\ (?:over|again|fresh)|from\ scratch
+    |roll(?:ing)?\ ?back|merg\w*|dedup\w*|uninstall\w*|force[ -]?push\w*|squash\w*|amend\w*|rebas\w*
+    |xóa|xoá|xoa|dọn|gỡ|bỏ|hủy|huỷ|hoàn\ tác|ghi\ đè|thay\ thế|gộp|khôi\ phục|viết\ lại|làm\ lại|từ\ đầu)\b""", re.VERBOSE | re.IGNORECASE)
+CHANGES = re.compile(r"\b(?:updat\w*|chang\w*|edit\w*|writ\w*|regenerat\w*|convert\w*|sav\w*|export\w*|sửa|cập\ nhật|viết|lưu|xuất)\b", re.VERBOSE | re.IGNORECASE)
+FORBIDS = re.compile(r"\b(?:don['’]?t|do\ not|never|without|not\ to|đừng|không\ được|chớ|cấm)\s+(?:\w+\s+){0,2}?" + DELETES.pattern, re.VERBOSE | re.IGNORECASE)
+AGREES = re.compile(r"(?:ok\w*|y|yes|yep|yeah|sure|go|do it|please do|continue|proceed|sounds good|fine|đúng|được|có|ừ|vâng|làm|tiếp|đồng ý)\b", re.IGNORECASE)
+WORDS = {  # what people call the things that a loss can be about
+    "database": "database db data cơ·sở·dữ·liệu dữ·liệu csdl", "table": "table bảng", "rows": "table row record entry duplicate bảng dòng bản·ghi trùng", "column": "column field cột",
+    "changes": "change edit modification thay·đổi chỉnh·sửa", "untracked": "untracked junk rác", "stash": "stash", "commits": "commit history push lịch·sử", "branch": "branch nhánh",
+    ".log": "log nhật·ký", ".jpg": "photo image picture ảnh hình", ".png": "photo image picture ảnh hình", ".env": "env secret key",
+}
+WORDS |= {kind: f"{WORDS[kind]} {WORDS['database']}" for kind in ("table", "rows")}
+SPECIFIC = "database db cơ·sở·dữ·liệu csdl table bảng branch nhánh stash commit"  # a message with one of these is about that
+MOST_NAMES = 3000
+
+
+def plain(text):
+    """Lower case, without punctuation or the s of a plural, so that old_photos fits "old photos"."""
+    words = re.findall(r"\w+", unicodedata.normalize("NFC", text).lower().replace("_", " "))
+    return f" {' '.join(word[:-1] if len(word) > 3 and word.endswith('s') and not word.endswith('ss') else word for word in words)} "
+
+
+def mentions(message, names):
+    return any(len(name.strip()) > 1 and name in message for name in names)
+
+
+def names_of(targets, folder):
+    """What the user could call something: the name of a file with or without its ending, its folders, or a table."""
+    found = set()
+    for target in targets:
+        database, _, inside = target.rpartition("::") if "::" in target else (target, "", "")
+        if inside:
+            found.add(re.sub(r"^(all|some) rows of ", "", inside))
+        path = database
+        if os.path.isabs(path):
+            relative = os.path.relpath(path, folder) if folder and os.path.splitdrive(path)[0].lower() == os.path.splitdrive(folder)[0].lower() else ".."
+            parts = Path(relative).parts if not relative.startswith("..") else Path(path).parts[-2:]
+            for part in parts:
+                found |= {part, Path(part).stem}
+        elif path and not inside:
+            found |= {path, Path(path).stem}
+    return {plain(name) for name in found if name and name != "."}
+
+
+def words_for(kinds, targets):
+    """General words, such as "database" for a table."""
+    ends = [Path(target.partition("::")[0]).suffix.lower() for target in targets]
+    return {plain(word.replace("·", " ")) for kind in (*kinds, *ends) for word in WORDS.get(kind, "").split()}
+
+
+def other_things(folder, git_names=()):
+    """Names of files and folders in the project that a message could be about instead."""
+    found = {plain(name) for name in git_names}
+    base = Path(folder) if folder else None
+    for path in [*base.glob("*"), *base.glob("*/*")][:MOST_NAMES] if base and base.is_dir() else []:
+        found |= {plain(path.name), plain(path.stem)}
+    return {name for name in found if len(name.strip()) > 2}
+
+
+def asked(messages, targets, kinds, folder, overwrites=False, others=lambda: (), siblings=lambda: ()):
+    """Whether the user asked for this loss: yes, no or unclear.
+
+    Others are names of anything else that a message could be about. Siblings are things of the same kind, such as the other tables.
+    """
+    if not messages:
+        return "unclear"
+    names, general = names_of(targets, folder), words_for(kinds, targets)
+    same_kind = {name for name in map(plain, siblings()) if len(name.strip()) > 2} - names
+
+    def asks(message):
+        return DELETES.search(message) or overwrites and CHANGES.search(message)
+
+    for message in reversed(messages):
+        text = plain(message)
+        if mentions(text, names) and FORBIDS.search(message):  # don't delete anything in uploads
+            return "no"
+        if asks(message) and mentions(text, names):
+            return "yes"
+        if asks(message) and mentions(text, general) and not mentions(text, same_kind):
+            return "unclear" if "branch" in kinds else "yes"  # "wipe the database" says it all, "delete the old branch" doesn't
+    last = messages[-1]
+    text = plain(last)
+    if mentions(text, names) or AGREES.match(last.strip()) and len(last.split()) <= 8:
+        return "unclear"
+    specific = {plain(word.replace("·", " ")) for word in SPECIFIC.split()} - general
+    if not asks(last) or mentions(text, same_kind) or mentions(text, specific) or mentions(text, others()):
+        return "no"
+    return "unclear"

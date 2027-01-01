@@ -305,7 +305,7 @@ class Finder:
         self.seen.add(path)
         text = project.read(path)
         if path.suffix in CODE:
-            yield from (loss._replace(script=str(path)) for loss in self.code(CODE[path.suffix], text, path, folder, how, False, depth))
+            yield from (loss._replace(script=loss.script or str(path)) for loss in self.code(CODE[path.suffix], text, path, folder, how, False, depth))
         elif path.suffix in (".sh", ".bash") or not path.suffix and text.startswith("#!"):
             start = next((i for i, word in enumerate(words) if Path(word).name == path.name), 0)
             known = {"0": [str(path)], **{str(i): [word] for i, word in enumerate(words[start + 1:], 1)}}
@@ -317,10 +317,10 @@ class Finder:
         yield from self.files("delete", [target or code_reader.UNKNOWN for target in found.files], folder, how, sure)
         if not found.read_only:
             where = full(found.database, folder) if found.database else None
-            scripts = [project.read(Path(path)) for name in found.sql_files for path in self.paths(name, folder) or []]
-            for query in found.strings + scripts:
+            scripts = [(project.read(Path(path)), path) for name in found.sql_files for path in self.paths(name, folder) or []]
+            for query, script in [(query, None) for query in found.strings] + scripts:
                 for kind, target in sql.losses(query):
-                    yield Loss("delete", kind, target, where, how, sure)
+                    yield Loss("delete", kind, target, where, how, sure and not script, script=script)
         if depth >= DEPTH:
             return
         for run in found.commands:

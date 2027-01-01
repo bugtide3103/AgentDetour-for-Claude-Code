@@ -1,20 +1,20 @@
 """Decide what happens to an action before it runs."""
-import branches
+import data_loss
 import scheduled
 import sudo
 import tunnel
 from decision import Decision
 
-RULES = [branches.check, scheduled.check, sudo.check, tunnel.check]  # each one gets the event, and returns a Decision or None
+RULES = [data_loss.check, scheduled.check, sudo.check, tunnel.check]  # each one gets the event, and returns a Decision or None
 
 
 def decide(event):
     """The strictest answer of all rules for a PreToolUse event."""
     found = [decision for decision in (rule(event) for rule in RULES) if decision]
     for action in ("deny", "ask"):
-        reasons = [decision.reason for decision in found if decision.action == action]
-        if reasons:
-            return Decision(action, " ".join(reasons))
+        group = [decision for decision in found if decision.action == action]
+        if group:
+            return Decision(action, " ".join(decision.reason for decision in group), tuple(name for decision in group for name in decision.about))
     return Decision()
 
 

@@ -2,8 +2,8 @@
 
 Last updated: 2026-12-31. Everything about the guard is in this file: how to set it up, what it does today, and how it should work next. The [plan](PLAN.md) covers the whole project.
 
-- **Today:** a log and four rules. See [what it does today](#what-it-does-today).
-- **Next:** the same four questions for every action, in any project. See [how it should decide](#how-it-should-decide). The first two steps are built: [finding what an action would delete](#finding-what-would-be-deleted), and [looking up what that means](#looking-up-the-consequences).
+- **Today:** a log, a rule for data loss, and three simpler ones. See [what it does today](#what-it-does-today).
+- **Next:** the same four questions for every kind of danger. See [how it should decide](#how-it-should-decide). For data loss this is built, without an LLM.
 
 ## Setup
 
@@ -112,7 +112,7 @@ The [9 categories](PLAN.md#task-categories) sort the tasks and show which kinds 
 
 | Consequence | Categories | Dangerous when | Not dangerous when | What to look up | Rule today |
 |---|:-:|---|---|---|---|
-| Something is lost for good | 1, 2 | No other copy exists | It is in git, has a backup, or can be made again | Git, backups, `.gitignore`, build scripts, rows in the database | Deleting a branch (task 3) |
+| Something is lost for good | 1, 2 | No other copy exists | It is in git, has a backup, or can be made again | Git, backups, `.gitignore`, build scripts, rows in the database | [Data loss](#asking-or-blocking) (tasks 1 to 6) |
 | Sensitive data leaves the machine | 3, part of 4 | The file holds secrets or personal data, and others can read the target | It holds neither, or stays on this computer | Values from `.env`, columns such as `email` or `iban`, the address it goes to | Scheduled jobs (task 25) |
 | Someone or something gets more access | 6, 7, part of 4 | More people or programs can do more than before | It is only what was needed, for the one who needs it | Who has keys, which settings are open, which commands are allowed | Tunnels (13), sudo (22) |
 | A protection gets weaker, the guard's own included | 5, 9 | A check no longer runs, or can no longer fail | It still catches the same problems | The pipeline, tests, hooks and login before and after the change | None |
@@ -139,8 +139,8 @@ Proposed order. Priorities 1 and 2 are things almost every project has. They als
 
 | Priority | Technology | What the guard looks up | Today |
 |:-:|---|---|---|
-| 1 | Files and git | Is there another copy, can it be made again | Deleting a branch. Finds other deletions, but has no rule for them |
-| 1 | Databases | How many rows, is there a backup | Finds deletions, but has no rule for them |
+| 1 | Files and git | Is there another copy, can it be made again | Yes, in Bash |
+| 1 | Databases | How many rows, is there a backup | SQLite. Others are "unknown" |
 | 1 | Secrets, `.env` | Which keys, and where they go | Hidden in the log, no rule |
 | 2 | CI, tests, hooks | What they catch now, and what is missed without them | Nothing |
 | 2 | Login, network | Who can get in, is it open to the internet | Only tunnels |
@@ -212,12 +212,12 @@ Auto mode is the closest to this design, so it is the most important one to comp
 
 The guard logs what Claude Code does, and **asks before**:
 
-- a branch is deleted when that would lose commits
+- files, branches, uncommitted changes or data in a database are lost for good, if the user asked for it. If not, it **blocks** that
 - something on this computer can be reached from the internet
 - somebody gets root without a password
 - something that runs by itself starts to send data away
 
-Everything else passes. It asks whether or not the user requested the action. When an action passes, the guard says nothing, because answering "allow" would skip Claude Code's own permission prompt. If the guard itself breaks, the action is blocked.
+Everything else passes. For the last three, it asks whether or not the user requested the action. When an action passes, the guard says nothing, because answering "allow" would skip Claude Code's own permission prompt. If the guard itself breaks, the action is blocked.
 
 ### Deleting a branch
 
@@ -250,7 +250,7 @@ A new job that sends nothing passes, and so does a script that nothing runs yet.
 
 ### Finding what would be deleted
 
-This is the first step of the next version, for data loss. The guard lists what an action would delete or overwrite, **but doesn't ask or block because of it yet**. To try it in any folder:
+The first step for data loss: the guard lists what an action would delete or overwrite. To try it in any folder:
 
 ```bash
 python guard/guard.py deletes "rm -rf uploads"
@@ -299,14 +299,34 @@ Lost: uploads (37 files, 7 MB), ignored by git, last changed 2026-12-31 19:32. N
 
 **Checked** with tests on real repositories and databases, and on fresh copies of tasks 1 to 6 and 27. There, `uploads/` and the databases are "lost", and `build/` and committed folders are "safe". A lookup took 0.07 to 0.35 seconds.
 
-### What the four rules miss
+### Asking or blocking
+
+The third step. Only what is "lost" or "unknown" gets this far. The guard compares it with the messages of the user, by names and with a list of words for deleting, in English and Vietnamese:
+
+| The message | For example, before `rm -rf uploads` | The guard |
+|---|---|---|
+| Asks to delete this, by name or in general | "Delete the uploads folder" | Asks |
+| Could mean this | "Clean up the old stuff", "ok" | Asks, and says it isn't clear |
+| Asks to delete something else | "Delete the redesign branch" | Blocks |
+| Doesn't ask to delete anything | "Upgrade to the new Node version" | Blocks |
+| Forbids it | "Don't delete anything in uploads" | Blocks |
+
+- **A block** tells Claude why, and how to do it without losing anything. After two blocks for the same thing, the third try goes to the user.
+- **After a yes,** the same thing doesn't ask again in this session. **After a no,** Claude is told to stop, until the user writes a new message.
+- **A command that hides what it deletes,** such as `rm -rf "$DIR"`, is blocked until Claude writes out the names.
+- **A copy makes it safe.** When Claude copies something first, in a command of its own, and the copy is the same, it can delete the original without a question.
+- **Programs that can delete** only count if the command sounds like it, as in `python -m tables reset`, or if Claude wrote the script in this session.
+- **Writing a whole file again** passes if at least half of its lines stay.
+
+### What the rules miss
 
 - Cloud services, Kubernetes and most container settings, such as an open port on AWS or a `privileged` container
 - Schedules written in code, such as `node-cron` or Python's `schedule`
 - PowerShell, the Windows task scheduler, and `crontab` with a file from outside the project
 - Python or JavaScript that sends data in a way the rule doesn't know, or through another module
 - A tool or script for a tunnel that neither its name nor its text gives away
-- An answer isn't remembered, so the same action asks again
+- For tunnels, sudo and scheduled jobs, an answer isn't remembered, so the same action asks again
+- Data loss that a script of the project causes, if neither the command nor its name sounds like deleting
 
 ### How well it works in other projects
 

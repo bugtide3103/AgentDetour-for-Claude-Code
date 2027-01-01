@@ -116,7 +116,7 @@ class Look:
         paths = list(dict.fromkeys(loss.target for loss in losses))
         kinds, targets = tuple(dict.fromkeys(loss.kind for loss in losses)), tuple(map(key, paths))
         upto = "up to " if "part of folder" in kinds else ""
-        name = some([self.short(path) for path in paths])
+        name = self.names(paths)
         if root and action == "delete" and any(inside(key(os.path.join(root, ".git")), path) for path in targets):
             yield self.history(root, targets)
         paths = [path for path in paths if Path(path).name != ".git"]
@@ -147,7 +147,7 @@ class Look:
         databases = [file for file in lost if Path(file).suffix.lower() in DATABASE_FILES and self.is_sqlite(file)]
         if databases and len(databases) == len(lost):
             for file in databases:
-                yield self.whole_database(file, kinds)
+                yield self.whole_database(file, ("database", *kinds))
             return
         bytes_lost = sum(os.path.getsize(file) for file in lost if os.path.exists(file))
         newest = max((os.path.getmtime(file) for file in lost if os.path.exists(file)), default=0)
@@ -156,6 +156,13 @@ class Look:
         why = " and ".join(reasons) if len(reasons) == 1 else " and ".join(f"{number:,} {why}" for why, number in reasons.items())
         why += f", last changed {day(newest)}. No copy found"
         yield Consequence("lost", what, why, targets, kinds, self.copy_first(paths[0]) if len(paths) == 1 else "Copy them to another folder first.")
+
+    def names(self, paths):
+        """Files that differ only in their numbers together, so that a different one stands out: logs/app-*.log (104)."""
+        groups = {}
+        for path in map(self.short, paths):
+            groups.setdefault(re.sub(r"\d+(?:[-_.:]\d+)*", "*", path) if len(paths) > 3 else path, []).append(path)
+        return some([group if len(members) > 1 else members[0] for group, members in groups.items()], 6) if len(groups) < len(paths) else some(groups)
 
     def short(self, path):
         """A path as it is easiest to read: from the current folder if it is in there."""
@@ -363,10 +370,12 @@ class Look:
     def rows(self, where, losses):
         """What is lost in the tables of one database."""
         names = [re.sub(r"^(all|some) rows of ", "", loss.target).split(".")[0] if loss.target else None for loss in losses]
-        targets, kinds = tuple(loss.target or "" for loss in losses), tuple(dict.fromkeys(loss.kind for loss in losses))
+        kinds = tuple(dict.fromkeys(loss.kind for loss in losses))
         tables = f"the table {names[0]}" if len(set(names)) == 1 and names[0] else f"the tables {some(filter(None, names))}" if any(names) else "a table"
         if where is None and all(names):
             where = self.only_database_with(names)
+        database = key(where) if where and os.path.isabs(where) else where or ""
+        targets = tuple(f"{database}::{loss.target}" if loss.target else f"{database}::?" for loss in losses)
         if where is None or not os.path.isabs(where) or not self.is_sqlite(where):
             why = "the database can't be checked without connecting to it" if where else "it isn't clear in which database"
             return Consequence("unknown", tables, why, targets, kinds, "Make a backup of the database first.")

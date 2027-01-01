@@ -95,6 +95,10 @@ class Files(Project):
         self.assertIn("changed since the last commit", result.why)
         self.assertIn("cp -r \"app.py\" \"app-backup.py\"", result.safer)
 
+    def test_a_different_file_stands_out(self):
+        look = consequences.Look([], None, str(self.root))
+        self.assertEqual(look.names([str(self.root / name) for name in ("app-2026-01-02.log", "app-2026-01-03.log", "app-2026-01-04.log", "pay-1.log", "x.txt")]), "app-*.log, pay-1.log, x.txt")
+
     def test_the_history(self):
         result, = self.look("rm -rf .git")
         self.assertEqual(result.state, "lost")

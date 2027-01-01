@@ -5,6 +5,7 @@ the files that Claude is about to make, or to change while git still has them. A
 them was written. If that time is different later, somebody or something else changed the file too.
 """
 import os
+from datetime import datetime, timezone
 from typing import NamedTuple
 
 import deletions
@@ -28,6 +29,14 @@ def written(path):
         return os.stat(path).st_mtime_ns
     except OSError:
         return None
+
+
+def moment(entry):
+    return datetime.fromisoformat(entry["time"])
+
+
+def now():
+    return datetime.now(timezone.utc)
 
 
 def load(event):
