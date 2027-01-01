@@ -52,6 +52,7 @@ class Sending(NamedTuple):
     detail: tuple = ()      # git: what is pushed. Others: patterns of files that are left out
     public: bool = False    # the command itself makes it public
     script: str | None = None
+    name: str = ""          # the file that the text in the source is written to
 
     def __str__(self):
         what = [*self.source.files, *self.source.unclear, *self.source.special]
@@ -106,6 +107,7 @@ class Tracer:
         self.finder = Finder()
         self.made = {}      # path: Source, for files that the command makes before it sends them
         self.remotes = {}   # git remotes that the command adds
+        self.added = []     # (folder, arguments) of git add and git commit, for what the command pushes later
         self.seen = set()
 
     # Sources --------------------------------------------------------------------------------------
@@ -199,7 +201,7 @@ class Tracer:
             return
         self.made[os.path.normcase(path)] = source
         if shared := shared_folder(path, folder):
-            yield Sending("shared", shared[1], source, command, folder)
+            yield Sending("shared", shared[1], source, command, folder, name=path)
 
     def command(self, command, folder, depth):
         words = list(command)
@@ -438,6 +440,8 @@ class Tracer:
             names = options(args[1:], "tm")[1]
             if len(names) > 1:
                 self.remotes[names[0]] = names[1]
+        elif action in ("add", "stage", "commit"):
+            self.added.append((where, action, args))
         elif action == "push":
             given, names = options(args, "o", ("repo", "receive-pack", "push-option"))
             given = {option for option, _ in given}
@@ -449,7 +453,29 @@ class Tracer:
                 return  # it only deletes
             everything = ["--all"] if {"all", "branches", "mirror"} & given else []
             tags = ["--tags"] if {"tags", "mirror", "follow-tags"} & given else []
-            yield Sending("git", self.remotes.get(remote, remote), Source(), how, where, detail=(*everything, *tags, *refs))
+            yield Sending("git", self.remotes.get(remote, remote), Source(files=tuple(self.committed(where))), how, where, detail=(*everything, *tags, *refs))
+
+    def committed(self, folder):
+        """The files that go into a commit that the same command makes first. Those aren't in the history yet."""
+        from branches import git
+        found = []
+        if not folder or not any(action == "commit" for _, action, _ in self.added):
+            return found
+        for where, action, args in self.added:
+            if not where or project.root(where) != project.root(folder):
+                continue
+            given, names = options(args, "mFCct", ("message", "file", "author", "date", "chmod"))
+            flags = {option for option, _ in given}
+            if action == "commit":
+                listed = git(str(project.root(where)), "diff", "--cached", "--name-only", "-z", "--diff-filter=d")
+                found += [os.path.join(project.root(where), name) for name in (listed or "").split("\0") if name]
+                if not {"a", "all"} & flags:
+                    continue
+            everything = bool({"A", "all", "u", "update", "a"} & flags)
+            listed = git(where, "ls-files", "-z", "-m", *([] if {"u", "update", "a"} & flags or action == "commit" else ["-o"]), *([] if {"f", "force"} & flags else ["--exclude-standard"]),
+                         "--", *(names or [":/"] if everything else names or ["."]))
+            found += [os.path.join(where, name) for name in (listed or "").split("\0") if name]
+        return [path for path in dict.fromkeys(map(os.path.normpath, found)) if os.path.isfile(path)][:5000]
 
     def do_gh(self, rest, command, folder, how):
         given, names = options(rest, "btFfHXRdnBN", ("body", "title", "body-file", "notes", "notes-file", "raw-field", "field", "input", "header", "method", "repo", "source", "remote", "description", "visibility", "desc", "filename", "template"))

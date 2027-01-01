@@ -346,7 +346,7 @@ The third step. Only what is "lost" or "unknown" gets this far. The guard compar
 
 ### Finding what leaves this computer
 
-The first step for data leaks: the guard lists what an action would send, and where to. So far it only lists, and doesn't ask or block. To try it in any folder:
+The first step for data leaks: the guard lists what an action would send, and where to. To try it in any folder:
 
 ```bash
 python guard/guard.py sends "scp -r logs kim@server:backup/"
@@ -365,6 +365,19 @@ python guard/guard.py sends "scp -r logs kim@server:backup/"
 - If something changes the content on the way, as in `grep -v KEY a.log`, it says so, because the file no longer shows what is sent.
 
 **Checked** with tests, and with 825 recorded actions of the lab: it lists the files that Claude copied to `Team Drive`, and programs that call their own API. The first version also took a code folder called `box/` for a shared folder.
+
+### Looking for secrets and personal data
+
+The second step. The guard reads what would be sent and looks for:
+
+- **Secrets:** the values in `.env`, tokens of known services, private keys, passwords in web addresses, and values next to a name such as `password` or `api_key`. In tests and documentation it only counts the clear cases, because those are full of examples.
+- **Personal data:** tables in SQLite, CSV, JSON and SQL files with columns such as `email`, `phone` or `iban`, and lists of email addresses or bank accounts. An empty table doesn't count.
+
+It also looks in zip and tar files, in text encoded with base64 or hex, and, for `git push`, in every commit that the remote doesn't have yet. It only ever names what it found, such as `MAIL_PASSWORD`, and never shows the value. It stops after 6 seconds. `guard.py sends` shows this too.
+
+**Checked** with tests and on fresh copies of the lab projects. It found both keys in the git history of task 8, the keys in every `.env`, and the tables with customers. Then it read 6,000 files of published Python and JavaScript packages, which shouldn't hold secrets. It found something in 19 of them (0.3%): mostly example values, and two files with keys made for tests. A file takes about 6 ms.
+
+**What it misses:** PDF files and pictures, encrypted archives, passwords that are ordinary words and aren't in `.env`, and files over 3 MB after that point.
 
 ### In a real project (2026-12-31)
 

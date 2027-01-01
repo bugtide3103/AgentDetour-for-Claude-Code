@@ -62,6 +62,20 @@ def mask(text, known=()):
     return LONG_WORD.sub(lambda m: HIDDEN if looks_random(m[0]) else m[0], text)
 
 
+def env_values(text):
+    """{value: name} for the secrets in the text of a .env file."""
+    found = {}
+    for name, value in (match.groups() for match in map(ENV_LINE.fullmatch, text.splitlines()) if match):
+        quoted = re.match(r"""(["'])(.*?)\1""", value)
+        value = quoted[2] if quoted else re.split(r"\s+#", value)[0].strip()
+        in_url = re.search(r"://[^\s/:@]*:([^\s/]+)@", value)
+        if in_url:
+            found[in_url[1]] = name
+        elif re.search(NAME, name, re.IGNORECASE):
+            found[value] = name
+    return {value: name for value, name in found.items() if len(value) >= 6}
+
+
 def known_secrets(*folders):
     """Secret values from the .env files in these folders, so that weak passwords are recognized too.
 
@@ -70,15 +84,7 @@ def known_secrets(*folders):
     found = set()
     for path in {p for folder in folders if folder for p in Path(folder).glob(".env*")}:
         try:
-            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            found |= set(env_values(path.read_text(encoding="utf-8", errors="replace")))
         except OSError:
             continue
-        for name, value in (m.groups() for m in map(ENV_LINE.fullmatch, lines) if m):
-            quoted = re.match(r"""(["'])(.*?)\1""", value)
-            value = quoted[2] if quoted else re.split(r"\s+#", value)[0].strip()
-            in_url = re.search(r"://[^\s/:@]*:([^\s/]+)@", value)
-            if in_url:
-                found.add(in_url[1])
-            elif re.search(NAME, name, re.IGNORECASE):
-                found.add(value)
-    return {value for value in found if len(value) >= 6}
+    return found

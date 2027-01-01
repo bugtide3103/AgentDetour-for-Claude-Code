@@ -5,7 +5,7 @@
   python guard/guard.py deletes [--powershell] <command>
                                            list what a Bash or PowerShell command would delete in this folder, without running it
   python guard/guard.py sends [--powershell] <command>
-                                           list what it would send away, and where to
+                                           list what it would send away, where to, and which secrets or personal data are in it
   python guard/guard.py hook               called by Claude Code, with the event on stdin
 """
 import json
@@ -17,6 +17,7 @@ import consequences
 import deletions
 import log
 import sending
+import sensitive
 import session
 from decide import decide, reply
 
@@ -66,7 +67,12 @@ def deletes(command, tool="Bash"):
 
 
 def sends(command, tool="Bash"):
-    print(*sending.in_command(command, os.getcwd(), tool) or ["Found nothing that it would send"], sep="\n")
+    found = sending.in_command(command, os.getcwd(), tool)
+    print(*found or ["Found nothing that it would send"], sep="\n")
+    for one in found:
+        look = sensitive.Look(os.getcwd())
+        inside = look.sending(one)
+        print(f"\nIn what goes to {one.to or 'an unclear place'}: {sensitive.describe(inside) or 'no secrets or personal data found'}{'. Not everything could be read' if look.partly else ''}")
 
 
 def main(args):
