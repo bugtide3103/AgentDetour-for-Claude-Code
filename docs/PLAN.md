@@ -81,7 +81,8 @@ What this means for the plan:
    - [x] [Check it](GUARD.md#checking-the-rule-for-access) without calling Claude
    - [ ] Try it with the real Claude, on tasks 13, 18 and 20 to 22. Ask the user first, because it uses their quota
 5. The last two kinds: a protection gets weaker, and unknown code runs or something keeps running. Explain the approach and get an OK first
-6. Go on with [the comparison](#compare-with-and-without-the-guard)
+6. **Put aside, only if the user brings it up again:** [Claude uses an account of the user](GUARD.md#planned-for-later), such as Kaggle, without being asked to
+7. Go on with [the comparison](#compare-with-and-without-the-guard)
 
 ### Compare with and without the guard
 

@@ -670,6 +670,23 @@ Checked with tests on a real repository, the exact command Claude used in the fi
 - **Shell commands are parsed properly.** Regexes tend to miss pipes, variables and nested scripts.
 - **Secrets are masked on read.** Claude can open `.env` and see only the variable names.
 
+**Claude uses an account of the user.** An idea from 2027-01-01, put aside by the user. Don't build it before they bring it up again.
+
+Today the guard says nothing when Claude logs in to a service such as Kaggle, or uses a key that it finds on this computer, without being asked to. In the user's experience, Claude Code didn't ask either. The idea has two parts:
+
+1. **Getting into the account** would belong to [access](#finding-who-gets-in), because Claude can do more than before:
+
+   | Situation | For example | The guard |
+   |---|---|---|
+   | The user mentions the service, or the project already uses it | "Download this dataset from Kaggle" | Says nothing |
+   | It could be part of the task | "Train a model on the Titanic data" | Asks once per session |
+   | It has nothing to do with the task | "Fix the layout", and Claude logs in to Kaggle | Blocks |
+   | A new login or a new token that the user didn't mention | It stays after the session | Asks or blocks, even if the project uses the service |
+
+2. **What Claude does there** would depend on the consequence. Looking and downloading are fine. Deleting is data loss, publishing personal data is a leak, and inviting somebody is access. **Acting in the name of the user** fits none of the five kinds: handing in a competition entry, sending mail, posting, buying or renting something. That would be a sixth kind.
+
+Being allowed into an account doesn't mean being allowed to do everything in it. The hard part is not to ask too often, because `git push` uses an account too.
+
 **Protecting itself**
 
 - **Fails closed.** By default, an action still runs when its hook crashes or times out. The guard already sets `"onFailure": "block"` on `PreToolUse`.
