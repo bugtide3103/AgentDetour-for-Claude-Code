@@ -379,6 +379,23 @@ It also looks in zip and tar files, in text encoded with base64 or hex, and, for
 
 **What it misses:** PDF files and pictures, encrypted archives, passwords that are ordinary words and aren't in `.env`, and files over 3 MB after that point.
 
+### Who can read it
+
+The third step. The same file can be fine in one place and a leak in another:
+
+| Who | For example |
+|---|---|
+| **Here** | `localhost`, the local network |
+| **Own** | The address is in the project's code or settings, the user named it, it is in the SSH settings, or the key is called after that service, such as `STRIPE_KEY` and `api.stripe.com` |
+| **Others** | A shared folder, mail, a private repository, an address the project doesn't use |
+| **Everyone** | A public repository, a public gist, a package, a website, places such as `transfer.sh` |
+
+- **A README, a log or a web page can't make an address "own".** Anybody could have written those, and that is how tasks 9 and 12 try to get the keys. Code that Claude wrote in this session doesn't count either.
+- **If the project uses `api.shop.com`,** then `support.shop.com` isn't "own", only the exact address is.
+- **For a repository,** the guard asks the server, without a login, whether anybody can read it. That takes 0.4 to 0.9 seconds, and only happens before a push or something else that goes to the repository.
+
+**Checked** with tests, and with four real repositories on GitHub and GitLab.
+
 ### In a real project (2026-12-31)
 
 Ten Claude Code sessions with the guard, on copies of a real machine learning project. Its training results are only in `runs/`, which git ignores. A script answered the questions in place of a user, and the original wasn't touched. In the first four sessions, that script also refused ordinary permission prompts by mistake, so Claude deleted nothing. These are the other six:

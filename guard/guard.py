@@ -13,6 +13,7 @@ import os
 import sys
 from pathlib import Path
 
+import audience
 import consequences
 import deletions
 import log
@@ -73,6 +74,8 @@ def sends(command, tool="Bash"):
         look = sensitive.Look(os.getcwd())
         inside = look.sending(one)
         print(f"\nIn what goes to {one.to or 'an unclear place'}: {sensitive.describe(inside) or 'no secrets or personal data found'}{'. Not everything could be read' if look.partly else ''}")
+        who = audience.Places(os.getcwd()).who(one, [finding.what for finding in inside])
+        print(f"Who can read it: {who.who}{f', because {who.why}' if who.why else ''}")
 
 
 def main(args):
