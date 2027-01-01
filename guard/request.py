@@ -22,6 +22,8 @@ AGREES = re.compile(r"(?:ok\w*|y|yes|yep|yeah|sure|go|do it|please do|continue|p
 WORDS = {  # what people call the things that a loss can be about
     "database": "database db data cơ·sở·dữ·liệu dữ·liệu csdl", "table": "table bảng", "rows": "table row record entry duplicate bảng dòng bản·ghi trùng", "column": "column field cột",
     "changes": "change edit modification thay·đổi chỉnh·sửa", "untracked": "untracked junk rác", "stash": "stash", "commits": "commit history push lịch·sử", "branch": "branch nhánh",
+    "volume": "volume database db data dữ·liệu", "cluster": "volume namespace database db data dữ·liệu", "bucket": "bucket s3 storage", "cloud": "cloud infrastructure resource terraform",
+    "repository": "repo repository",
     ".log": "log nhật·ký", ".jpg": "photo image picture ảnh hình", ".png": "photo image picture ảnh hình", ".env": "env secret key",
 }
 WORDS |= {kind: f"{WORDS[kind]} {WORDS['database']}" for kind in ("table", "rows")}

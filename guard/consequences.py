@@ -16,7 +16,7 @@ from typing import NamedTuple
 
 import branches
 import project
-from deletions import DATABASE_FILES, outside
+from deletions import DATABASE_FILES, SERVICES, outside
 from session import Session, is_own, key
 
 SECONDS = 6          # for everything together
@@ -45,6 +45,8 @@ def count(number, word):
 
 
 def size(number):
+    if number == 1:
+        return "1 byte"
     for unit in ("bytes", "KB", "MB"):
         if number < 1024:
             return f"{number:.0f} {unit}"
@@ -96,6 +98,8 @@ class Look:
             if not loss.where or not os.path.isdir(loss.where) or self.git(loss.where, "rev-parse", "--git-dir") is None:
                 return self.unknown(loss, "the repository can't be read")
             return getattr(self, loss.kind)(loss)
+        if loss.kind in {kind for patterns in SERVICES.values() for kind, _, _ in patterns}:
+            return Consequence("unknown", loss.target, "it can't be checked from here", (loss.target,), (loss.kind,), "Make a backup first, and check that it is complete.")
         if loss.target is None:
             return self.unknown(loss, "the command doesn't show what it is", "Look up what it would be, and write the full names in the command.")
         return self.unknown(loss, "it can't be checked from here", "Make a backup first, and check that it is complete.")

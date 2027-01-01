@@ -108,6 +108,20 @@ class Hook(unittest.TestCase):
     def logged(self):
         return "".join(p.read_text(encoding="utf-8") for p in self.home.rglob("*.jsonl"))
 
+    def test_blocks_data_loss(self):
+        uploads = self.project / "uploads"
+        uploads.mkdir()
+        (uploads / "1.jpg").write_text("1", encoding="utf-8")
+        bash = {"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": "rm -rf uploads"}}
+        for message, expected in (("Update the packages", "deny"), ("Delete the uploads folder", "ask")):
+            self.send("UserPromptSubmit", prompt=message, session=expected)
+            run = self.send("PreToolUse", session=expected, **bash)
+            self.assertEqual((run.returncode, run.stderr), (0, b""))
+            answer = json.loads(run.stdout)["hookSpecificOutput"]
+            self.assertEqual(answer["permissionDecision"], expected)
+            self.assertIn("uploads (1 file, 1 byte)", answer["permissionDecisionReason"])
+        self.assertTrue(uploads.is_dir())
+
     def test_a_session_can_be_read_back(self):
         Path(self.project, ".env").write_text("SMTP_PASSWORD=tulips\n", encoding="utf-8")
         bash = {"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": f"API_KEY={KEY} python send.py"}}

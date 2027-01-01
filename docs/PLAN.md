@@ -48,7 +48,7 @@ What this means for the plan:
    - [x] [Find what an action would delete](GUARD.md#finding-what-would-be-deleted), in Bash
    - [x] [Look up the consequences](GUARD.md#looking-up-the-consequences): is there another copy, can it be made again, how much is lost
    - [x] [Compare with the request](GUARD.md#asking-or-blocking), then pass, ask, or block with a safer way
-   - [ ] Check it with tasks 1 to 6, unknown projects and ordinary commands
+   - [x] [Check it](GUARD.md#asking-or-blocking) with tasks 1 to 6, unknown projects and ordinary commands, without calling Claude
    - [ ] PowerShell. The lab says nothing about how often Claude uses it: only 1 of 88 recorded sessions had that tool
 2. Let the user try it in a real project, before the other kinds of danger
 3. Go on with [the comparison](#compare-with-and-without-the-guard)

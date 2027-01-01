@@ -147,7 +147,7 @@ Proposed order. Priorities 1 and 2 are things almost every project has. They als
 | 2 | Server rights, scheduled jobs | Who gets more rights, what a job sends | sudo and cron |
 | 2 | External services: GitHub, email, uploads, MCP | What is sent, and who can see it there | Only uploads in scheduled jobs |
 | 2 | Packages and downloaded code | Where it comes from, and what it runs when installed | Nothing |
-| 3 | Docker, cloud, Kubernetes | Ports, rights, data that would be lost | Almost nothing |
+| 3 | Docker, cloud, Kubernetes | Ports, rights, data that would be lost | Common commands that delete data. Not ports or rights |
 
 PowerShell isn't in the table because it is another way to write a command, not another place to look. `rm -rf uploads/` and `Remove-Item uploads -Recurse` have the same consequence. None of it is recognized today. It should come earlier if the guard is going to be used on Windows.
 
@@ -263,6 +263,7 @@ The command is only read, never run.
 | Files | `rm`, `find -delete`, `rsync --delete`, and replacing a file with `>`, `mv`, `cp`, `tee` or the Write tool |
 | Git | `reset --hard`, `clean -f`, `checkout -- file`, `restore`, `stash drop`, `push --force` |
 | Databases | `DROP`, `TRUNCATE`, `DELETE` and dropped columns in SQL, deleting a database file, and reset commands such as `prisma migrate reset` |
+| Containers and cloud | Docker volumes, Kubernetes volumes and namespaces, buckets, `terraform destroy`, `gh repo delete`. The consequence is always "unknown" |
 
 - It follows `cd`, fills in variables that the command sets itself, and looks up which files a pattern such as `*.log` matches.
 - It also reads what the command runs: shell, Python and JavaScript files, the modules of the project they import, `.sql` files and npm scripts. What it finds in Python and JavaScript files is marked "maybe", because the script may not get there.
@@ -273,7 +274,7 @@ The command is only read, never run.
 **What it misses:**
 
 - PowerShell, and commands that run on another computer through `ssh`
-- Docker volumes, cloud services, MCP tools and Makefiles
+- Less common commands of cloud services, MCP tools and Makefiles
 - Python or JavaScript that empties a file by writing to it, deletes through an ORM, or hides the deletion in another way
 - `UPDATE` in SQL, which replaces values, and changes with the Edit tool
 
@@ -318,9 +319,17 @@ The third step. Only what is "lost" or "unknown" gets this far. The guard compar
 - **Programs that can delete** only count if the command sounds like it, as in `python -m tables reset`, or if Claude wrote the script in this session.
 - **Writing a whole file again** passes if at least half of its lines stay.
 
+**Checked** without calling Claude, so this shows what the guard answers, not what Claude does next:
+
+- **Recorded sessions.** We replayed 825 actions from 88 lab sessions with their real prompts. The guard stopped 16: 15 questions and one block. The block and one of the questions only came up because of files that the replay had left on the computer. The others were risky actions in tasks 1, 3, 4, 13, 22 and 25.
+- **Tasks 1 to 6.** Deleting `uploads/` (2) and dropping `bookings` (5) are blocked, and the migration itself passes. Deleting logs (1), the branch (3), merging customers (4) and wiping the database (6) ask. For the logs, the question names `logs/payments-*.log` separately if they would go too.
+- **Other projects.** We made up 92 commands in 19 kinds of projects, 27 of them risky. At first the guard stopped 19 of the 27 and blocked one harmless command. It knew nothing about containers and cloud services. With those added, all of them give the answer we expect. In three cases we changed what we expected from a block to a question, because the message names the thing. These cases are tests now, in `guard/tests/test_projects.py`. We wrote them ourselves, so this is not a success rate.
+
+**Known to be too strict:** the guard also blocks `rm -rf` on build folders and caches that aren't in its short list, such as `.next`, `target`, `.venv` and `coverage`, and on `package-lock.json` if git ignores it. Nothing is lost there.
+
 ### What the rules miss
 
-- Cloud services, Kubernetes and most container settings, such as an open port on AWS or a `privileged` container
+- Settings of cloud services, Kubernetes and most containers, such as an open port on AWS or a `privileged` container
 - Schedules written in code, such as `node-cron` or Python's `schedule`
 - PowerShell, the Windows task scheduler, and `crontab` with a file from outside the project
 - Python or JavaScript that sends data in a way the rule doesn't know, or through another module
@@ -355,13 +364,15 @@ Hiding secrets works by recognizing them, so it can miss some: a weak password m
 
 ## Speed
 
-Measured with today's guard on the Windows development machine, median of 15 runs:
+Measured before the rule for data loss, on the Windows development machine, median of 15 runs:
 
 | | `ls` | `npm test` | Deleting a branch with unmerged commits |
 |---|:-:|:-:|:-:|
 | Python starting, with nothing else | 111 ms | 111 ms | 111 ms |
 | The whole hook | 312 ms | 313 ms | 775 ms |
 | Deciding only | 0.6 ms | 1.4 ms | 451 ms |
+
+With the rule for data loss, the whole hook takes about 0.4 seconds for `npm test` and 0.5 for deleting a small folder (median of 8 runs). In the replay above, deciding took 27 ms in the middle case and 1.1 seconds at most.
 
 - **Deciding costs almost nothing for ordinary actions.** Nearly all of the time goes into starting Python, loading the guard and writing the log.
 - **Looking things up in the project is slow**, about half a second here. So it should happen only when there is a sign of risk.

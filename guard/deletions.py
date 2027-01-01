@@ -29,13 +29,29 @@ RESETS = {
     "rails": r"\bdb:(drop|reset|purge|migrate:reset|schema:load)\b", "rake": r"\bdb:(drop|reset|purge|migrate:reset|schema:load)\b",
     "artisan": r"\b(migrate:(fresh|refresh|reset)|db:wipe)\b", "typeorm": r"\bschema:drop\b", "knex": r"migrate:rollback\b.*--all",
     "sequelize": r"\bdb:(drop|migrate:undo:all)\b", "sequelize-cli": r"\bdb:(drop|migrate:undo:all)\b",
-    "redis-cli": r"(?i)\bflush(all|db)\b", "mysqladmin": r"\bdrop\b",
+    "redis-cli": r"(?i)\bflush(all|db)\b", "mysqladmin": r"\bdrop\b", "wp": r"\bdb (reset|clean|drop)\b", "heroku": r"\bpg:reset\b", "mongorestore": r"--drop\b",
+    "mongosh": r"\bdropDatabase\b|\.(drop|deleteMany|remove)\(", "mongo": r"\bdropDatabase\b|\.(drop|deleteMany|remove)\(",
+}
+# Commands that delete data in containers and cloud services, as (kind, pattern, what goes). {} is the name that the pattern finds
+VOLUMES = [("volume", r"\bdown\b.*(?:\s-v\b|\s--volumes\b)", "the volumes of these containers"), ("volume", r"\bvolume (?:rm|remove)(?: -f| --force)* (.+)", "the volume {}"),
+           ("volume", r"\bvolume prune\b|\bsystem prune\b.*--volumes\b", "every volume that no container uses")]
+SERVICES = {
+    "docker": VOLUMES, "podman": VOLUMES, "docker-compose": VOLUMES,
+    "kubectl": [("cluster", r"\bdelete\b(?: -\S+)* ((?:pvc?|persistentvolume(?:claim)?s?|ns|namespaces?|crds?)[/ ]\S+)", "{}, with the data in it")],
+    "aws": [("bucket", r"\bs3 (?:rm|rb)\b.*?(s3://\S+)", "{}"), ("bucket", r"\bs3 sync\b.* --delete\b", "the files in the bucket that aren't here"),
+            ("cloud", r"\b(?:delete-(?:db-instance|db-cluster|table|bucket|objects?|file-system|volume))\b", "data at AWS")],
+    "gsutil": [("bucket", r"\br[mb]\b.*?(gs://\S+)", "{}")],
+    "gcloud": [("cloud", r"\bstorage (?:rm|buckets delete)\b|\bsql (?:instances|databases) delete\b|\bprojects delete\b", "data at Google Cloud")],
+    "az": [("cloud", r"\b(?:group|storage \w+|sql (?:db|server)|cosmosdb) delete(?:-batch)?\b", "data at Azure")],
+    "terraform": [("cloud", r"\bdestroy\b", "everything that Terraform manages here")], "tofu": [("cloud", r"\bdestroy\b", "everything that OpenTofu manages here")],
+    "pulumi": [("cloud", r"\bdestroy\b", "everything that Pulumi manages here")],
+    "gh": [("repository", r"\brepo delete\b(?: ([^-\s]\S*))?", "the GitHub repository {}")],
 }
 
 
 class Loss(NamedTuple):
     action: str         # delete | overwrite
-    kind: str           # file | folder | part of folder | database | table | rows | column | changes | untracked | stash | commits
+    kind: str           # file | folder | part of folder | database | table | rows | column | changes | untracked | stash | commits, or a kind in SERVICES
     target: str | None  # what goes, None if the command doesn't show it
     where: str | None   # the folder, or the database that a table is in. None if we can't tell
     command: str        # the command that does it
@@ -173,6 +189,8 @@ class Finder:
             yield Loss("delete", "database", names[0] if names else None, None, how, sure)
         elif name in RESETS and re.search(RESETS[name], " ".join(rest)):
             yield Loss("delete", "database", None, folder, how, sure)
+        elif found := service(name, " ".join(rest)):
+            yield Loss("delete", *found, None, how, sure)
         elif depth < DEPTH:
             yield from self.script(name, words, command, folder, how, sure, depth)
 
@@ -318,7 +336,8 @@ class Finder:
         if not found.read_only:
             where = full(found.database, folder) if found.database else None
             scripts = [(project.read(Path(path)), path) for name in found.sql_files for path in self.paths(name, folder) or []]
-            for query, script in [(query, None) for query in found.strings] + scripts:
+            inline = path is None and not re.search(r"execut|cursor|connect|query|sql|database|\bdb\b", text, re.IGNORECASE)  # it only prints or writes the words
+            for query, script in [(query, None) for query in found.strings if not inline] + scripts:
                 for kind, target in sql.losses(query):
                     yield Loss("delete", kind, target, where, how, sure and not script, script=script)
         if depth >= DEPTH:
@@ -329,6 +348,16 @@ class Finder:
             if module not in self.seen:
                 self.seen.add(module)
                 yield from self.code(language, project.read(module), module, folder, how, False, depth + 1)
+
+
+def service(name, rest):
+    """(kind, what goes) for a command that deletes data in a container or cloud service."""
+    if re.search(r"--dry-?run\b(?!=none)", rest):
+        return None
+    for kind, pattern, what in SERVICES.get(name, []):
+        if found := re.search(pattern, rest):
+            return kind, what.format((found[1] if found.re.groups else "") or "").strip()
+    return None
 
 
 def find_tests(words):
