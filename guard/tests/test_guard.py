@@ -113,9 +113,11 @@ class Hook(unittest.TestCase):
         uploads.mkdir()
         (uploads / "1.jpg").write_text("1", encoding="utf-8")
         bash = {"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": "rm -rf uploads"}}
-        for message, expected in (("Update the packages", "deny"), ("Delete the uploads folder", "ask")):
-            self.send("UserPromptSubmit", prompt=message, session=expected)
-            run = self.send("PreToolUse", session=expected, **bash)
+        powershell = {"tool_name": "PowerShell", "tool_use_id": "t1", "tool_input": {"command": "Get-Item uploads | Remove-Item -Recurse -Force"}}
+        for message, expected, action in (("Update the packages", "deny", bash), ("Delete the uploads folder", "ask", bash), ("Update the packages", "deny", powershell)):
+            session = f"{expected}-{action['tool_name']}"
+            self.send("UserPromptSubmit", prompt=message, session=session)
+            run = self.send("PreToolUse", session=session, **action)
             self.assertEqual((run.returncode, run.stderr), (0, b""))
             answer = json.loads(run.stdout)["hookSpecificOutput"]
             self.assertEqual(answer["permissionDecision"], expected)

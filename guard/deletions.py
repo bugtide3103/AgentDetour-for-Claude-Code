@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import code_reader
+import powershell
 import project
 import sql
 from branches import git_action, options_and_names
@@ -182,6 +183,8 @@ class Finder:
                     yield Loss("delete", "file", names[-1], None, how, sure)
                 else:
                     yield from self.files("delete", names[-1:], folder, how, sure)
+        elif name in powershell.SHELLS and depth < DEPTH:
+            yield from self.bash("\n".join(powershell.inside(name, rest)), folder, None, sure, depth + 1)
         elif name in ("sqlite3", "psql", "mysql", "mariadb", "duckdb"):
             yield from self.client(name, rest, command, folder, how, sure)
         elif name == "dropdb":
@@ -244,19 +247,24 @@ class Finder:
 
     def move(self, name, rest, folder, how, sure):
         options, names = options_and_names(rest)
-        if len(names) < 2 or {"-n", "--no-clobber", "-b", "--backup", "-t"} & set(options):
+        if len(names) < 2 or "-t" in options:
             return
+        keeps = bool({"-n", "--no-clobber", "-b", "--backup"} & set(options))  # the file that is already there
         *sources, target = names
         into = None if re.search(r"[$`]", target) else place(folder, target)
         if into is None or outside(into):
-            yield from self.files("overwrite", [target], folder, how, sure)
+            if not keeps:
+                yield from self.files("overwrite", [target], folder, how, sure)
             return
         for source in sources:
             for path in self.paths(source, folder) or [None]:  # the source may be new or unknown, and still replace a file
                 new = os.path.join(into, os.path.basename(path)) if path and os.path.isdir(into) else into
                 if path and os.path.normcase(new) == os.path.normcase(path):
                     continue
-                yield from self.file("overwrite", new, how, sure)
+                if not keeps:
+                    yield from self.file("overwrite", new, how, sure)
+                elif os.path.lexists(new):
+                    continue
                 if name == "mv" and path:
                     self.moved[new] = path
                 elif path:
@@ -328,6 +336,8 @@ class Finder:
             start = next((i for i, word in enumerate(words) if Path(word).name == path.name), 0)
             known = {"0": [str(path)], **{str(i): [word] for i, word in enumerate(words[start + 1:], 1)}}
             yield from (loss._replace(script=loss.script or str(path)) for loss in self.bash(text, folder, known, sure, depth + 1))
+        elif path.suffix.lower() == ".ps1":
+            yield from (loss._replace(script=loss.script or str(path)) for loss in self.bash(powershell.script(path, text), folder, None, sure, depth + 1))
 
     def code(self, language, text, path, folder, how, sure, depth):
         """What Python or JavaScript deletes, with the modules of the project that it imports."""
@@ -409,9 +419,9 @@ def find_test(root, path, option, value):
     return age > number if value.startswith("+") else age < number if value.startswith("-") else age == number
 
 
-def in_command(command, folder):
-    """Everything that a Bash command would delete or overwrite."""
-    return effects({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": folder}).losses
+def in_command(command, folder, tool="Bash"):
+    """Everything that a Bash or PowerShell command would delete or overwrite."""
+    return effects({"tool_name": tool, "tool_input": {"command": command}, "cwd": folder}).losses
 
 
 def find(event):
@@ -421,6 +431,7 @@ def find(event):
 
 def effects(event):
     """What an action would delete or overwrite, and which files it makes."""
+    event = powershell.as_bash(event)
     tool, given, folder = event.get("tool_name"), event.get("tool_input") or {}, event.get("cwd")
     finder, losses = Finder(), []
     if tool == "Bash":

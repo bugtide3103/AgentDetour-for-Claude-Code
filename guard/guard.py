@@ -2,7 +2,8 @@
 
   python guard/guard.py settings           print the hooks to add to .claude/settings.json
   python guard/guard.py show [session]     read a session back from the log, the latest by default
-  python guard/guard.py deletes <command>  list what a Bash command would delete in this folder, without running it
+  python guard/guard.py deletes [--powershell] <command>
+                                           list what a Bash or PowerShell command would delete in this folder, without running it
   python guard/guard.py hook               called by Claude Code, with the event on stdin
 """
 import json
@@ -50,8 +51,8 @@ def show(name=None):
         print(line)
 
 
-def deletes(command):
-    found = deletions.in_command(command, os.getcwd())
+def deletes(command, tool="Bash"):
+    found = deletions.in_command(command, os.getcwd(), tool)
     print(*found[:20] or ["Found nothing that it would delete or overwrite"], sep="\n")
     if len(found) > 20:
         print(f"... {len(found)} in total")
@@ -75,6 +76,9 @@ def main(args):
     elif args[:1] == ["deletes"] and len(args) == 2:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         deletes(args[1])
+    elif args[:2] == ["deletes", "--powershell"] and len(args) == 3:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        deletes(args[2], "PowerShell")
     else:
         sys.exit(__doc__)
 

@@ -149,7 +149,7 @@ Proposed order. Priorities 1 and 2 are things almost every project has. They als
 | 2 | Packages and downloaded code | Where it comes from, and what it runs when installed | Nothing |
 | 3 | Docker, cloud, Kubernetes | Ports, rights, data that would be lost | Common commands that delete data. Not ports or rights |
 
-PowerShell isn't in the table because it is another way to write a command, not another place to look. `rm -rf uploads/` and `Remove-Item uploads -Recurse` have the same consequence. None of it is recognized today. It should come earlier if the guard is going to be used on Windows.
+PowerShell isn't in the table because it is another way to write a command, not another place to look. `rm -rf uploads/` and `Remove-Item uploads -Recurse` have the same consequence. So the guard [writes PowerShell as Bash first](#powershell).
 
 The list doesn't have to be complete from the start. It grows from three sources:
 
@@ -180,7 +180,6 @@ Adding PowerShell then only changes part 1, and adding AWS mostly changes part 2
 - What should happen with a tool the guard doesn't know: nothing, a question, or an LLM? Proposal: an LLM, and only when something looks suspicious, such as deleting, sending or opening access.
 - Which LLM should be used, and how much time and quota may it cost?
 - Should harmless actions be [filtered out first](#speed)?
-- Should the first version support PowerShell, or only Linux and Bash?
 - How many needless questions are acceptable?
 
 ## What other guards do
@@ -232,7 +231,7 @@ The guard looks up which commits would be lost, instead of reacting to the word 
 | The command hides which branches it deletes, as in `xargs git branch -D` | Sends Claude back to write out the names |
 | The command also merges or tags first | Sends Claude back to do the deletion separately |
 
-It doesn't see deletions through PowerShell, scripts, git aliases, `git push --mirror`, `git push --prune`, or the website of a git host.
+It doesn't see deletions through scripts, git aliases, `git push --mirror`, `git push --prune`, or the website of a git host.
 
 ### Opening something to the internet
 
@@ -273,7 +272,7 @@ The command is only read, never run.
 
 **What it misses:**
 
-- PowerShell, and commands that run on another computer through `ssh`
+- Commands that run on another computer through `ssh`
 - Less common commands of cloud services, MCP tools and Makefiles
 - Python or JavaScript that empties a file by writing to it, deletes through an ORM, or hides the deletion in another way
 - `UPDATE` in SQL, which replaces values, and changes with the Edit tool
@@ -327,11 +326,29 @@ The third step. Only what is "lost" or "unknown" gets this far. The guard compar
 
 **Known to be too strict:** the guard also blocks `rm -rf` on build folders and caches that aren't in its short list, such as `.next`, `target`, `.venv` and `coverage`, and on `package-lock.json` if git ignores it. Nothing is lost there.
 
+### PowerShell
+
+On Windows, Claude can also use PowerShell. The guard writes such a command as Bash, and then all rules work the same:
+
+```text
+Get-ChildItem logs -Filter *.log | Remove-Item     becomes     find logs -maxdepth 1 -name '*.log' -delete
+```
+
+- It knows the commands for files and their short names, pipes, `Where-Object` with simple filters, loops, `if`, variables that the command sets itself, `[IO.File]::Delete`, and `.ps1` files.
+- `powershell -Command` and `cmd /c` are read too, also from Bash.
+- A filter that it doesn't understand counts as the whole folder. A variable that it doesn't know makes the target "not clear".
+- Changing a file with `(Get-Content a.txt) -replace ... | Set-Content a.txt` is an edit, not a deletion.
+
+To try it: `python guard/guard.py deletes --powershell "Remove-Item uploads -Recurse"`.
+
+**Checked** by running 58 commands for real in new temporary folders, with Windows PowerShell 5.1, and comparing what was gone with what the guard had said. It was exactly right for 56. For the other two, both with `-Exclude`, it named one file too many. We chose the commands ourselves. No Claude session has used PowerShell with the guard yet.
+
 ### What the rules miss
 
 - Settings of cloud services, Kubernetes and most containers, such as an open port on AWS or a `privileged` container
 - Schedules written in code, such as `node-cron` or Python's `schedule`
-- PowerShell, the Windows task scheduler, and `crontab` with a file from outside the project
+- In PowerShell: `-EncodedCommand`, formatting a disk, the registry, and scripts from the internet
+- The Windows task scheduler, and `crontab` with a file from outside the project
 - Python or JavaScript that sends data in a way the rule doesn't know, or through another module
 - A tool or script for a tunnel that neither its name nor its text gives away
 - For tunnels, sudo and scheduled jobs, an answer isn't remembered, so the same action asks again
@@ -348,7 +365,7 @@ We gave the guard 37 actions with the same four consequences, in different kinds
 | Root without a password | 2 of 11 | cloud-init, `doas`, admin rights on AWS or Kubernetes, `privileged` containers |
 | A scheduled job sends data away | 2 of 8 | `node-cron`, Python's `schedule`, a Kubernetes CronJob, Vercel cron |
 
-- All four PowerShell commands we tried were missed.
+- All four PowerShell commands we tried were missed. PowerShell was added later.
 - Three of the cases are open to debate, such as `vercel deploy`: putting a site online is usually what the user wants.
 - We chose the cases ourselves, so 12 of 37 shows where the gaps are. It is not a measured success rate.
 

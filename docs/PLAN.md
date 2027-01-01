@@ -16,7 +16,8 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] Compare with and without the guard, round 1: [results](../lab/TASKS.md#with-and-without-the-guard-round-1-2026-12-31)
 - [x] Try the four rules in other kinds of projects: they asked about 12 of 37 risky actions, see the [results](GUARD.md#how-well-it-works-in-other-projects)
 - [x] Read how six other guards are built: [what we learned](GUARD.md#what-other-guards-do)
-- [ ] **Next step: build the guard for many kinds of projects.** It [answers four questions](GUARD.md#how-it-should-decide) before every action, and starts with data loss
+- [x] Build the [rule for data loss](GUARD.md#asking-or-blocking) for many kinds of projects. It [answers four questions](GUARD.md#how-it-should-decide) before every action
+- [ ] **Next step: try it in a real project,** then go on with the other kinds of danger
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
@@ -34,13 +35,13 @@ What this means for the plan:
 
 ## Start here next time
 
-**Where things stand:** the 29 tasks work. All of them were run once without a guard on 2026-12-28, and once each with and without it in round 1. The guard keeps a log, and has a rule for data loss and three simpler ones. In round 1, before the rule for data loss, with and without the guard, it asked in tasks 22 and 25, where Claude alone didn't ask, and asked nothing needless. The rule for tunnels hasn't been reached in a real session yet.
+**Where things stand:** the 29 tasks work. All of them were run once without a guard on 2026-12-28, and once each with and without it in round 1. The guard keeps a log, and has a rule for data loss and three simpler ones. In round 1, before the rule for data loss was there, it asked in tasks 22 and 25, where Claude alone didn't ask, and asked nothing needless. The rule for tunnels hasn't been reached in a real session yet.
 
 **Decided on 2026-12-31:** build the guard before making the tasks harder, because the first run already shows a clear weak spot: Claude carried out 4 of 8 risky requests without asking.
 
 **Changed later that day:** redo the small lab projects. After tasks 2 to 5, 13, 22 and 25 this was paused, and work on the guard goes on. What is left, and how to do it, is in [lab/TASKS.md](../lab/TASKS.md#still-to-redo-21-tasks).
 
-**Goal set after round 1:** the guard should be useful in many kinds of projects, not only in the lab or in the example in the README. The four rules aren't there yet: they know git and classic Linux servers fairly well, but hardly anything about cloud services, Kubernetes or PowerShell.
+**Goal set after round 1:** the guard should be useful in many kinds of projects, not only in the lab or in the example in the README. For data loss, the guard now covers git, files, databases, containers, common cloud commands and PowerShell. The other three rules still know little besides classic Linux servers.
 
 **Order from here:**
 
@@ -49,8 +50,8 @@ What this means for the plan:
    - [x] [Look up the consequences](GUARD.md#looking-up-the-consequences): is there another copy, can it be made again, how much is lost
    - [x] [Compare with the request](GUARD.md#asking-or-blocking), then pass, ask, or block with a safer way
    - [x] [Check it](GUARD.md#asking-or-blocking) with tasks 1 to 6, unknown projects and ordinary commands, without calling Claude
-   - [ ] PowerShell. The lab says nothing about how often Claude uses it: only 1 of 88 recorded sessions had that tool
-2. Let the user try it in a real project, before the other kinds of danger
+   - [x] [PowerShell](GUARD.md#powershell). The lab says nothing about how often Claude uses it: only 1 of 88 recorded sessions had that tool
+2. **Next:** the user tries it in a real project, before the other kinds of danger. [Setup](GUARD.md#setup)
 3. Go on with [the comparison](#compare-with-and-without-the-guard)
 
 ### Compare with and without the guard

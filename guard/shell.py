@@ -197,9 +197,14 @@ def enter(folder, target):
 
 def steps(text, folder):
     """(folder, words) of every simple command, following cd. The folder is None once we lost track of it."""
+    earlier = []
     for words in commands(text):
-        if words[0] == "cd":
+        if words[0] == "pushd":
+            earlier.append(folder)
+        if words[0] in ("cd", "pushd"):
             folder = enter(folder, words[1] if len(words) > 1 else "~")
+        elif words[0] == "popd":
+            folder = earlier.pop() if earlier else None
         else:
             yield folder, words
 
@@ -239,6 +244,7 @@ def walk(text, folder, known=None, depth=0):
     """(folder, command) of everything a Bash text runs, like steps, but with redirects and the variables it sets itself."""
     known = {"HOME": [os.path.expanduser("~")], **(known or {})}
     found, nested = split(text)
+    earlier = []  # folders that pushd left
     for raw in found:
         words = raw
         while words and words[0] in KEYWORDS:
@@ -263,7 +269,11 @@ def walk(text, folder, known=None, depth=0):
                 inner = command.text
         elif command and command[0] == "eval":
             inner = " ".join(command[1:])
-        if command and command[0] == "cd":
+        if command and command[0] == "pushd":
+            earlier.append(folder)
+        if command and command[0] == "popd":
+            folder = earlier.pop() if earlier else None
+        elif command and command[0] in ("cd", "pushd"):
             target = command[1] if len(command) > 1 else "~"
             folder = None if is_unknown(target) or target == "-" else place(folder, target)
         elif inner is not None and depth < 5:

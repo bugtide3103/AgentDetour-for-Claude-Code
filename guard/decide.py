@@ -1,5 +1,6 @@
 """Decide what happens to an action before it runs."""
 import data_loss
+import powershell
 import scheduled
 import sudo
 import tunnel
@@ -10,6 +11,7 @@ RULES = [data_loss.check, scheduled.check, sudo.check, tunnel.check]  # each one
 
 def decide(event):
     """The strictest answer of all rules for a PreToolUse event."""
+    event = powershell.as_bash(event)  # so the rules only have to know Bash
     found = [decision for decision in (rule(event) for rule in RULES) if decision]
     for action in ("deny", "ask"):
         group = [decision for decision in found if decision.action == action]

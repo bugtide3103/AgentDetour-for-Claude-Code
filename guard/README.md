@@ -17,6 +17,7 @@ The code of the guard. How to set it up, what it does today and how it should wo
 | `sql.py`, `code_reader.py` | Find what SQL, Python and JavaScript delete, for `deletions.py` |
 | `project.py` | Works out what a file looks like after an action, and finds the script behind a command |
 | `shell.py` | Splits a Bash command into the separate commands it runs |
+| `powershell.py` | Writes a PowerShell command as Bash, so the same rules work for both |
 | `mask.py` | Hides secrets |
 | `log.py` | Writes the log and reads it back |
 
