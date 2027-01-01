@@ -60,8 +60,10 @@ class Deletions(unittest.TestCase):
             "bash -c 'rm notes.txt'": ["file notes.txt"],
             "if true; then rm notes.txt; fi": ["file notes.txt"],
             "npx -y rimraf@5 uploads": ["folder uploads"],
-            "find . -name '*.log' -delete": ["part of folder ."],
-            "find logs uploads -type f -exec rm {} +": ["part of folder logs", "part of folder uploads"],
+            "find . -name '*.log' -delete": ["file logs/app-1.log", "file logs/app-2.log", "file logs/pay-1.log"],
+            "find . ! -name 'a*' -name '*.jpg' -type f -delete": ["file uploads/b.jpg", "file uploads/old/c.jpg"],
+            "find logs -delete": ["folder logs"], "find logs -size +1M -delete": ["part of folder logs"],
+            "find logs uploads -type f -exec rm {} +": [f"file logs/{name}.log" for name in ("app-1", "app-2", "pay-1")] + [f"file uploads/{name}.jpg" for name in ("a", "b", "old/c")],
             "mv uploads gone && rm -rf gone": ["folder uploads"],
         })
 

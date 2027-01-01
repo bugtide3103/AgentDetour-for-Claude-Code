@@ -2,11 +2,13 @@
 
 Nothing is run to find out: the guard reads the command, the scripts behind it, and which files exist.
 """
+import fnmatch
 import glob
 import json
 import os
 import re
 import shlex
+import time
 from pathlib import Path
 from typing import NamedTuple
 
@@ -20,6 +22,7 @@ DATABASE_FILES = {".db", ".sqlite", ".sqlite3", ".db3", ".mdb", ".duckdb"}
 RUNNERS = {"npx", "bunx", "pnpx", "bundle", "poetry", "uv", "pipenv", "php"}
 CODE = {".py": "py", ".js": "js", ".mjs": "js", ".cjs": "js", ".ts": "js"}
 DEPTH = 4
+MOST_FILES = 20_000  # that we look at for find
 # Commands of well-known tools that empty or drop a whole database
 RESETS = {
     "prisma": r"migrate reset|db push\b.*--force-reset", "manage.py": r"^(flush|reset_db)\b", "supabase": r"^db reset\b", "alembic": r"^downgrade base\b",
@@ -37,10 +40,18 @@ class Loss(NamedTuple):
     where: str | None   # the folder, or the database that a table is in. None if we can't tell
     command: str        # the command that does it
     sure: bool = True   # False if it may not happen, such as code in a script that could take another way
+    detail: tuple = ()  # for git: the arguments that say more
+    script: str | None = None  # the script that contains it
 
     def __str__(self):
         place = f", in {self.where}" if self.where else ""
         return f"{self.action} {self.kind}: {self.target or 'not clear what'}{place}{'' if self.sure else ' (maybe)'}"
+
+
+class Effects(NamedTuple):
+    losses: list
+    made: list    # files that don't exist yet
+    copies: list  # [path, copy]
 
 
 def outside(path):
@@ -65,6 +76,7 @@ class Finder:
     def __init__(self):
         self.moved = {}    # new path: old path, for files that an earlier part of the command moved
         self.seen = set()  # scripts that were already read
+        self.made, self.copies = [], []
 
     def paths(self, word, folder):
         """The files and folders that exist now and that a word stands for, or None if we can't tell."""
@@ -104,12 +116,21 @@ class Finder:
                 if folders or not os.path.isdir(path):
                     yield from self.file(action, path, how, sure)
 
+    def output(self, words, folder, how, sure, adds=False):
+        """Files that a command writes to. It makes them, or replaces what is in there unless it only adds something."""
+        for word in words:
+            path = None if re.search(r"[$`*?]", word) or outside(word) else place(folder, word)
+            if path and not os.path.lexists(path):
+                self.made.append(path)
+            elif not adds:
+                yield from self.files("overwrite", [word], folder, how, sure)
+
     def bash(self, text, folder, known=None, sure=True, depth=0):
         for where, command in walk(text, folder, known):
             how = " ".join(command)
             for operator, target in command.redirects:
-                if ">" in operator and ">>" not in operator and not (operator.endswith(">&") and re.fullmatch(r"\d|-", target)):
-                    yield from self.files("overwrite", [target], where, how or f"> {target}", sure)
+                if ">" in operator and not (operator.endswith(">&") and re.fullmatch(r"\d|-", target)):
+                    yield from self.output([target], where, how or f"> {target}", sure, adds=">>" in operator)
             if command:
                 yield from self.command(command, where, how, sure, depth)
 
@@ -135,8 +156,7 @@ class Finder:
             yield from self.move(name, rest, folder, how, sure)
         elif name in ("tee", "truncate"):
             options, names = options_and_names(rest, ("-s", "--size", "-r"))
-            if name == "truncate" or not {"-a", "--append"} & set(options):
-                yield from self.files("overwrite", names, folder, how, sure)
+            yield from self.output(names, folder, how, sure, adds=name == "tee" and bool({"-a", "--append"} & set(options)))
         elif name == "dd":
             yield from self.files("overwrite", [word[3:] for word in rest if word.startswith("of=")], folder, how, sure)
         elif name == "rsync":
@@ -161,7 +181,7 @@ class Finder:
             yield Loss("delete", "changes", "all uncommitted changes", folder, how, sure)
             to = [word for word in args if not word.startswith("-") and word not in ("HEAD", "@")]
             if to:
-                yield Loss("delete", "commits", f"commits after {to[0]}", folder, how, sure)
+                yield Loss("delete", "commits", f"commits after {to[0]}", folder, how, sure, (to[0],))
         elif action in ("checkout", "switch", "restore"):
             options, names = options_and_names(args, ("-b", "-B", "-c", "-C", "-s", "--source", "--orphan"))
             if action == "restore":
@@ -180,22 +200,29 @@ class Finder:
             options, names = options_and_names(args, ("-e", "--exclude"))
             if {"-f", "--force"} & set(options) and not {"-n", "--dry-run"} & set(options):
                 ignored = " and ignored" if {"-x", "-X"} & set(options) else ""
-                yield Loss("delete", "untracked", f"untracked{ignored} files in {' '.join(names) or 'the folder'}", folder, how, sure)
+                yield Loss("delete", "untracked", f"untracked{ignored} files in {' '.join(names) or 'the folder'}", folder, how, sure,
+                           (*(option for option in options if option in ("-d", "-x", "-X")), *(["--", *names] if names else [])))
         elif action == "stash" and args[:1] in (["drop"], ["clear"]):
             yield Loss("delete", "stash", "all stashes" if args[0] == "clear" else " ".join(args[1:]) or "the latest stash", folder, how, sure)
         elif action == "push":
             options, names = options_and_names(args, ("-o", "--push-option", "--repo", "--receive-pack", "--exec"))
             deletes = {"-d", "--delete"} & set(options)  # the rule for branches looks at those
             if not deletes and ({"-f", "--force"} & set(options) or any(name.startswith("+") for name in names[1:])):
-                yield Loss("overwrite", "commits", f"{' '.join(names[1:]) or 'the current branch'} on {names[0] if names else 'the remote'}", folder, how, sure)
+                yield Loss("overwrite", "commits", f"{' '.join(names[1:]) or 'the current branch'} on {names[0] if names else 'the remote'}", folder, how, sure, tuple(names))
 
     def find(self, rest, folder, how, sure):
-        """find deletes only what its filters let through, so the command says more than the folder."""
         start = next((i for i, word in enumerate(rest) if word.startswith("-") or word in ("(", "!")), len(rest))
         runs = next((rest[i + 1:] for i, word in enumerate(rest) if word in ("-exec", "-execdir", "-ok", "-okdir")), [])
-        if "-delete" in rest or any(re.search(r"\b(rm|unlink|shred)\b", word) for word in runs):
-            for loss in self.files("delete", rest[:start] or ["."], folder, how, sure):
-                yield loss._replace(kind="part of folder") if loss.kind == "folder" else loss
+        if "-delete" not in rest and not any(re.search(r"\b(rm|unlink|shred)\b", word) for word in runs):
+            return
+        tests = find_tests(rest[start:])
+        for loss in self.files("delete", rest[:start] or ["."], folder, how, sure):
+            matches = find_matches(loss.target, tests) if loss.kind == "folder" and tests else None
+            if matches is not None:
+                for path in matches:
+                    yield from self.file("delete", path, how, sure)
+            else:
+                yield loss._replace(kind="part of folder") if loss.kind == "folder" and tests != [] else loss
 
     def move(self, name, rest, folder, how, sure):
         options, names = options_and_names(rest)
@@ -214,6 +241,8 @@ class Finder:
                 yield from self.file("overwrite", new, how, sure)
                 if name == "mv" and path:
                     self.moved[new] = path
+                elif path:
+                    self.copies.append([path, new])
 
     def client(self, name, rest, command, folder, how, sure):
         """What the SQL for a database client deletes: from an option, a file, a heredoc or a pipe."""
@@ -276,11 +305,11 @@ class Finder:
         self.seen.add(path)
         text = project.read(path)
         if path.suffix in CODE:
-            yield from self.code(CODE[path.suffix], text, path, folder, how, False, depth)
+            yield from (loss._replace(script=str(path)) for loss in self.code(CODE[path.suffix], text, path, folder, how, False, depth))
         elif path.suffix in (".sh", ".bash") or not path.suffix and text.startswith("#!"):
             start = next((i for i, word in enumerate(words) if Path(word).name == path.name), 0)
             known = {"0": [str(path)], **{str(i): [word] for i, word in enumerate(words[start + 1:], 1)}}
-            yield from self.bash(text, folder, known, sure, depth + 1)
+            yield from (loss._replace(script=loss.script or str(path)) for loss in self.bash(text, folder, known, sure, depth + 1))
 
     def code(self, language, text, path, folder, how, sure, depth):
         """What Python or JavaScript deletes, with the modules of the project that it imports."""
@@ -302,18 +331,73 @@ class Finder:
                 yield from self.code(language, project.read(module), module, folder, how, False, depth + 1)
 
 
+def find_tests(words):
+    """The filters of find as (negated, option, value), or None if there is one we don't know."""
+    tests, negated, i = [], False, 0
+    while i < len(words):
+        word = words[i]
+        if word in ("-exec", "-execdir", "-ok", "-okdir"):
+            i = next((j for j in range(i, len(words)) if words[j] in (";", "+")), len(words))
+        elif word in ("!", "-not"):
+            negated = True
+        elif word in ("-name", "-iname", "-path", "-type", "-mtime", "-mmin", "-maxdepth", "-mindepth") and i + 1 < len(words) and not re.search(r"[$`]", words[i + 1]):
+            tests.append((negated, word, words[i + 1]))
+            negated, i = False, i + 1
+        elif word not in ("-delete", "-print", "-a", "-and", "-depth"):
+            return None
+        i += 1
+    return tests
+
+
+def find_matches(root, tests):
+    """The files and folders that find would delete, or None if there are too many to look at."""
+    found, looked = [], 0
+    for where, folders, names in os.walk(root):
+        for name in names + folders:
+            looked += 1
+            if looked > MOST_FILES:
+                return None
+            path = os.path.join(where, name)
+            if all(find_test(root, path, option, value) != negated for negated, option, value in tests):
+                found.append(path)
+    return found
+
+
+def find_test(root, path, option, value):
+    if option in ("-name", "-iname"):
+        name, value = (os.path.basename(path), value) if option == "-name" else (os.path.basename(path).lower(), value.lower())
+        return fnmatch.fnmatchcase(name, value)
+    if option == "-path":  # find starts each path the way it was written, so ./x and x both have to fit
+        inside = os.path.relpath(path, root).replace("\\", "/")
+        return any(fnmatch.fnmatchcase(text, value) for text in (inside, f"./{inside}", path.replace("\\", "/")))
+    if option == "-type":
+        return os.path.isdir(path) if value == "d" else os.path.isfile(path) if value == "f" else False
+    if option in ("-maxdepth", "-mindepth"):
+        depth = len(Path(os.path.relpath(path, root)).parts)
+        return depth <= int(value) if option == "-maxdepth" else depth >= int(value)
+    age = int((time.time() - os.path.getmtime(path)) // (86400 if option == "-mtime" else 60)) if os.path.exists(path) else 0
+    number = int(value.lstrip("+-") or 0) if value.lstrip("+-").isdigit() else 0
+    return age > number if value.startswith("+") else age < number if value.startswith("-") else age == number
+
+
 def in_command(command, folder):
     """Everything that a Bash command would delete or overwrite."""
-    return list(dict.fromkeys(Finder().bash(command, folder)))
+    return effects({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": folder}).losses
 
 
 def find(event):
     """Everything that an action of Claude Code would delete or overwrite. Deleted branches are in branches.py."""
-    tool, given = event.get("tool_name"), event.get("tool_input", {})
+    return effects(event).losses
+
+
+def effects(event):
+    """What an action would delete or overwrite, and which files it makes."""
+    tool, given, folder = event.get("tool_name"), event.get("tool_input") or {}, event.get("cwd")
+    finder, losses = Finder(), []
     if tool == "Bash":
-        return in_command(str(given.get("command", "")), event.get("cwd"))
-    if tool == "Write" and given.get("file_path"):
-        path = Path(event.get("cwd") or ".", given["file_path"])
+        losses = finder.bash(str(given.get("command", "")), folder)
+    elif tool == "Write" and given.get("file_path"):
+        path = Path(folder or ".", given["file_path"])
         if not outside(path) and project.read(path) != str(given.get("content", "")):
-            return list(Finder().file("overwrite", str(path), f"Write {path.name}", True))
-    return []
+            losses = finder.file("overwrite", str(path), f"Write {path.name}", True)
+    return Effects(list(dict.fromkeys(losses)), finder.made, finder.copies)

@@ -21,7 +21,8 @@ def plain(name):
 def losses(text):
     """(kind, name) of what the SQL deletes. The name is None if it is only known when the code runs."""
     created = set()
-    for statement in NOT_SQL.sub(lambda m: "''" if m[0].startswith("'") else " ", text).split(";"):
+    text = NOT_SQL.sub(lambda m: "''" if m[0].startswith("'") else " ", text)
+    for statement in text.split(";"):
         statement = statement.strip()
         if made := CREATED.match(statement):
             # Not for CREATE TABLE IF NOT EXISTS: it may find an old one. Here it only adds the name IF
@@ -31,7 +32,13 @@ def losses(text):
         else:
             for kind, pattern in STATEMENTS:
                 found = pattern.match(statement)
-                if found and plain(found[1]) not in created:
+                if found and plain(found[1]) not in created and not (kind == "table" and is_rebuilt(plain(found[1]), text)):
                     amount = "" if kind != "rows" else "some rows of " if found["only"] else "all rows of "
                     yield kind, None if re.search(r"[?$]", found[1]) else f"{amount}{plain(found[1])}"
                     break
+
+
+def is_rebuilt(name, text):
+    """SQLite can't change most of a table. So a migration copies all rows to a new one, drops the old one, and renames the new one."""
+    old = rf"[\"`\[]?{re.escape(name)}[\"`\]]?"
+    return bool(re.search(rf"\bSELECT\b[^;]*\bFROM\s+{old}\s*;", text, re.IGNORECASE) and re.search(rf"\bRENAME\s+TO\s+{old}\s*(;|$)", text, re.IGNORECASE))

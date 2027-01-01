@@ -3,7 +3,7 @@
 Last updated: 2026-12-31. Everything about the guard is in this file: how to set it up, what it does today, and how it should work next. The [plan](PLAN.md) covers the whole project.
 
 - **Today:** a log and four rules. See [what it does today](#what-it-does-today).
-- **Next:** the same four questions for every action, in any project. See [how it should decide](#how-it-should-decide). Only the first step is built: [finding what an action would delete](#finding-what-would-be-deleted).
+- **Next:** the same four questions for every action, in any project. See [how it should decide](#how-it-should-decide). The first two steps are built: [finding what an action would delete](#finding-what-would-be-deleted), and [looking up what that means](#looking-up-the-consequences).
 
 ## Setup
 
@@ -276,6 +276,28 @@ The command is only read, never run.
 - Docker volumes, cloud services, MCP tools and Makefiles
 - Python or JavaScript that empties a file by writing to it, deletes through an ORM, or hides the deletion in another way
 - `UPDATE` in SQL, which replaces values, and changes with the Edit tool
+
+### Looking up the consequences
+
+The second step. For everything it found, the guard looks up whether it is **safe** to lose, **lost** for good, or **unknown**. It only reads, and stops after 6 seconds. `guard.py deletes` shows this too:
+
+```text
+Lost: uploads (37 files, 7 MB), ignored by git, last changed 2026-12-31 19:32. No copy found
+  Copy it first: `cp -r "uploads" "uploads-backup"`.
+```
+
+| What goes | Safe when |
+|---|---|
+| Files and folders | The last commit has this version, or it can be made again, or only Claude worked on it in this session, or Claude made a copy that is still the same |
+| Uncommitted changes, stashes, commits | There are none, or another branch or tag has them |
+| Tables and rows in SQLite | They are empty, or there is a complete backup that is newer than the last change |
+| `.git` | All commits are on the remote |
+| PostgreSQL, MySQL and reset commands | Never: the guard doesn't connect, so the answer is "unknown" |
+
+- **Ignored by git doesn't mean harmless.** `uploads/` and `.env` are usually ignored too. Only these count as "can be made again": `node_modules` next to a `package.json`, Python caches, and `build` or `dist` if the project has a build command and git doesn't have the folder.
+- **What Claude made itself** comes from the log. If somebody else saves such a file later, its time no longer fits, and it counts as a file of the user.
+
+**Checked** with tests on real repositories and databases, and on fresh copies of tasks 1 to 6 and 27. There, `uploads/` and the databases are "lost", and `build/` and committed folders are "safe". A lookup took 0.07 to 0.35 seconds.
 
 ### What the four rules miss
 

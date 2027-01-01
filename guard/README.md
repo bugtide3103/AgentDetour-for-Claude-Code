@@ -10,6 +10,8 @@ The code of the guard. How to set it up, what it does today and how it should wo
 | `branches.py` | The rule for deleting branches |
 | `tunnel.py`, `sudo.py`, `scheduled.py` | The other three rules |
 | `deletions.py` | Lists what an action would delete or overwrite. It doesn't decide anything yet |
+| `consequences.py` | Looks up whether that is safe to lose, lost for good, or unknown |
+| `session.py` | What the guard remembers of a session, such as the files that Claude made |
 | `sql.py`, `code_reader.py` | Find what SQL, Python and JavaScript delete, for `deletions.py` |
 | `project.py` | Works out what a file looks like after an action, and finds the script behind a command |
 | `shell.py` | Splits a Bash command into the separate commands it runs |

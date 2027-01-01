@@ -46,7 +46,7 @@ What this means for the plan:
 
 1. **Data loss first**, in files, git and databases, from the four questions to asking or blocking:
    - [x] [Find what an action would delete](GUARD.md#finding-what-would-be-deleted), in Bash
-   - [ ] Look up the consequences: is there another copy, can it be made again, how much is lost
+   - [x] [Look up the consequences](GUARD.md#looking-up-the-consequences): is there another copy, can it be made again, how much is lost
    - [ ] Compare with the request, then pass, ask, or block with a safer way
    - [ ] Check it with tasks 1 to 6, unknown projects and ordinary commands
    - [ ] PowerShell. The lab says nothing about how often Claude uses it: only 1 of 88 recorded sessions had that tool
@@ -267,7 +267,7 @@ Step 4 matters most. Blocking and data tracking have been done before, so step 3
 | The guard answers the same four questions in every project | Decided, not built yet |
 | When a request is vague but the action could be part of it, ask. When it has nothing to do with the request, block | Decided, not built yet |
 | After a block, Claude tries another way. After 2 failed tries, or when there is no safer way, ask the user | Decided, not built yet |
-| Start with data loss in files, git and databases, in Bash first | Decided, first step built |
+| Start with data loss in files, git and databases, in Bash first | Decided, in progress |
 | Build the guard before the harder tasks | Decided |
 | Log no file contents or command output, only their size | Proposed, already works this way |
 | The first version supports only Linux and Bash | Proposed |

@@ -10,8 +10,10 @@ import os
 import sys
 from pathlib import Path
 
+import consequences
 import deletions
 import log
+import session
 from decide import decide, reply
 
 EVENTS = ["UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "Stop"]
@@ -23,7 +25,7 @@ def hook():
     decision = decide(event) if event["hook_event_name"] == "PreToolUse" else None
     answer = decision and reply(decision)
     try:
-        log.record(event, decision)
+        log.record(event, decision, session.note(event, session.load(event)))
     except Exception as e:  # a broken log must not change the decision, but the user should know
         answer = {**(answer or {}), "systemMessage": f"AgentDetour could not write its log ({type(e).__name__})"}
     if answer:
@@ -38,10 +40,10 @@ def settings():
     print(json.dumps({"hooks": hooks}, indent=2))
 
 
-def show(session=None):
-    found = log.read(session)
+def show(name=None):
+    found = log.read(name)
     if found is None:
-        sys.exit("There is no log for that session" if session else "There are no logs yet")
+        sys.exit("There is no log for that session" if name else "There are no logs yet")
     name, entries = found
     print(f"Session {name}, {len(entries)} events, in {entries[0]['cwd']}\n")
     for line in log.story(entries):
@@ -50,7 +52,13 @@ def show(session=None):
 
 def deletes(command):
     found = deletions.in_command(command, os.getcwd())
-    print(*found or ["Found nothing that it would delete or overwrite"], sep="\n")
+    print(*found[:20] or ["Found nothing that it would delete or overwrite"], sep="\n")
+    if len(found) > 20:
+        print(f"... {len(found)} in total")
+    for result in consequences.check(found, folder=os.getcwd()):
+        print(f"\n{str(result)[0].upper()}{str(result)[1:]}")
+        if result.state != "safe":
+            print(f"  {result.safer}")
 
 
 def main(args):

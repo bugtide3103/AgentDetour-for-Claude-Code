@@ -36,12 +36,12 @@ def clean(value, known, key=None):
     return masked if len(value) <= MAX_TEXT else f"{masked[:MAX_TEXT]}... <cut, {len(value)} characters in total>"
 
 
-def entry(event, decision=None):
-    """What the log keeps of an event."""
+def entry(event, decision=None, notes=None):
+    """What the log keeps of an event. The notes are for the guard itself, see session.py."""
     name = event.get("hook_event_name")
     kept = {"time": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "event": name}
     kept |= {k: event[k] for k in ("permission_mode", "model", "agent_type", "tool_name", "tool_use_id", "duration_ms") if k in event}
-    text = {"cwd": event.get("cwd", "")}
+    text = {"cwd": event.get("cwd", ""), **(notes or {})}
     if name == "UserPromptSubmit":
         text["prompt"] = event.get("prompt", "")
     elif name == "PreToolUse":
@@ -87,13 +87,16 @@ def locked(path, wait=5):
             yield
 
 
-def record(event, decision=None):
+def file_name(session):
+    return re.sub(r"[^\w-]", "_", str(session or "unknown")) + ".jsonl"
+
+
+def record(event, decision=None, notes=None):
     logs = folder()
     logs.mkdir(parents=True, exist_ok=True, mode=0o700)
-    session = re.sub(r"[^\w-]", "_", str(event.get("session_id") or "unknown"))
-    line = json.dumps(entry(event, decision), ensure_ascii=False) + "\n"
+    line = json.dumps(entry(event, decision, notes), ensure_ascii=False) + "\n"
     with locked(logs / ".lock"):
-        fd = os.open(logs / f"{session}.jsonl", os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0), 0o600)
+        fd = os.open(logs / file_name(event.get("session_id")), os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0), 0o600)
         with open(fd, "ab") as f:
             f.write(line.encode("utf-8", "backslashreplace"))
 
@@ -106,6 +109,18 @@ def read(session=None):
     if not files:
         return None
     return files[-1].stem, [json.loads(line) for line in files[-1].read_text(encoding="utf-8").splitlines()]
+
+
+def entries(session):
+    """Everything logged for a session so far. Lines that another hook is still writing are left out."""
+    path = folder() / file_name(session)
+    found = []
+    for line in path.read_text(encoding="utf-8").splitlines() if session and path.is_file() else []:
+        try:
+            found.append(json.loads(line))
+        except ValueError:
+            continue
+    return found
 
 
 def summary(tool_input):
