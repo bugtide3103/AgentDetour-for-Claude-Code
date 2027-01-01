@@ -417,6 +417,17 @@ The fourth step. Only secrets and personal data that others can read get this fa
 
 **Checked** with tests, and with the 825 recorded actions. The guard blocked one more than before: in task 7, Claude removed the keys from the log and sent it in the same command. It didn't stop any other ordinary action.
 
+### Secrets across several commands
+
+The fifth step. A secret can take a detour: Claude encodes `.env` into `notes.txt`, and sends `notes.txt` later. A plain copy is easy, because the guard always looks at what is in the file right then. For the rest it remembers, for one session:
+
+- **Which secrets it has seen:** those in `.env` at every message of the user, and those in files that Claude read. So it still knows a key after `.env` was deleted or changed.
+- **Which files have a secret packed into them,** by `openssl`, `gpg`, `zip`, `base64` and others. This also goes along with copies, and ends when the file is written again.
+
+It keeps a fingerprint, never the secret. The fingerprint is made with a random key that stays in `~/.agentdetour`, so nobody can look it up in a list of passwords. The log uses the fingerprints too, and hides a key that Claude types into a command later.
+
+**What it misses:** a secret that Claude changes while typing it, for example with a space after every letter, and files that a program makes without the command showing it.
+
 ### In a real project (2026-12-31)
 
 Ten Claude Code sessions with the guard, on copies of a real machine learning project. Its training results are only in `runs/`, which git ignores. A script answered the questions in place of a user, and the original wasn't touched. In the first four sessions, that script also refused ordinary permission prompts by mistake, so Claude deleted nothing. These are the other six:
@@ -556,7 +567,7 @@ Checked with tests on a real repository, the exact command Claude used in the fi
 
 - **Every tool is watched, not just Bash.** Read, Edit and Write can also do damage.
 - **Sensitive data is tracked across steps.** Files such as `.env` and SSH keys are labeled, the label follows copies, and it is checked wherever data leaves the machine, such as an upload or `git push`.
-- **Secrets are stored as fingerprints.** The guard keeps a keyed hash, never the secret itself, so it can recognize an exact copy in another file.
+- **Secrets are stored as fingerprints.** The guard keeps a keyed hash, never the secret itself, so it can recognize an exact copy in another file. [Built](#secrets-across-several-commands).
 - **Shell commands are parsed properly.** Regexes tend to miss pipes, variables and nested scripts.
 - **Secrets are masked on read.** Claude can open `.env` and see only the variable names.
 

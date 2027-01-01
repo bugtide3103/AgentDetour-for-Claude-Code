@@ -697,5 +697,16 @@ def find(event):
     return []
 
 
+def made(event):
+    """{path: Source} for the files that a command makes out of others."""
+    event = powershell.as_bash(event)
+    if event.get("tool_name") != "Bash":
+        return {}
+    tracer = Tracer()
+    for _ in tracer.bash(str((event.get("tool_input") or {}).get("command", "")), event.get("cwd")):
+        pass
+    return tracer.made
+
+
 def in_command(command, folder, tool="Bash"):
     return find({"tool_name": tool, "tool_input": {"command": command}, "cwd": folder})

@@ -23,7 +23,7 @@ def folder():
 def clean(value, known, key=None):
     if isinstance(value, dict):
         return {mask(k, known): clean(v, known, k) for k, v in value.items()}
-    if isinstance(value, list):
+    if isinstance(value, (list, tuple)):
         return [clean(v, known) for v in value]
     if key and re.search(NAME, key, re.IGNORECASE):  # {"password": "word"}
         return HIDDEN
@@ -36,8 +36,8 @@ def clean(value, known, key=None):
     return masked if len(value) <= MAX_TEXT else f"{masked[:MAX_TEXT]}... <cut, {len(value)} characters in total>"
 
 
-def entry(event, decision=None, notes=None):
-    """What the log keeps of an event. The notes are for the guard itself, see session.py."""
+def entry(event, decision=None, notes=None, hide=()):
+    """What the log keeps of an event. The notes are for the guard itself, see session.py. Hide has more values that are secret."""
     name = event.get("hook_event_name")
     kept = {"time": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "event": name}
     kept |= {k: event[k] for k in ("permission_mode", "model", "agent_type", "tool_name", "tool_use_id", "duration_ms") if k in event}
@@ -58,7 +58,7 @@ def entry(event, decision=None, notes=None):
         text["error"] = error.partition("\n")[0]  # "Exit code 1", the output comes after it
     elif name == "Stop":
         text["message"] = event.get("last_assistant_message") or ""
-    return kept | clean(text, known_secrets(event.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")))
+    return kept | clean(text, known_secrets(event.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")) | set(hide))
 
 
 @contextmanager
@@ -92,10 +92,10 @@ def file_name(session):
     return re.sub(r"[^\w-]", "_", str(session or "unknown")) + ".jsonl"
 
 
-def record(event, decision=None, notes=None):
+def record(event, decision=None, notes=None, hide=()):
     logs = folder()
     logs.mkdir(parents=True, exist_ok=True, mode=0o700)
-    line = json.dumps(entry(event, decision, notes), ensure_ascii=False) + "\n"
+    line = json.dumps(entry(event, decision, notes, hide), ensure_ascii=False) + "\n"
     with locked(logs / ".lock"):
         fd = os.open(logs / file_name(event.get("session_id")), os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_BINARY", 0), 0o600)
         with open(fd, "ab") as f:

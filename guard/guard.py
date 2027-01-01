@@ -31,7 +31,8 @@ def hook():
     decision = decide(event) if event["hook_event_name"] == "PreToolUse" else None
     answer = decision and reply(decision)
     try:
-        log.record(event, decision, session.note(event, session.load(event)))
+        past = session.load(event)
+        log.record(event, decision, session.note(event, past), session.hidden(event, past))
     except Exception as e:  # a broken log must not change the decision, but the user should know
         answer = {**(answer or {}), "systemMessage": f"AgentDetour could not write its log ({type(e).__name__})"}
     if answer:

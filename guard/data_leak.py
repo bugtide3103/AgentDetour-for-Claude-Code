@@ -96,7 +96,7 @@ def check(event):
     if not found:
         return None
     session = memory.load(event)
-    look, places = sensitive.Look(event.get("cwd")), audience.Places(event.get("cwd"), session)
+    look, places = sensitive.Look(event.get("cwd"), remembered=session.marks, carried=memory.carried(session)), audience.Places(event.get("cwd"), session)
     decisions = [decision for sending in found if (decision := check_one(event, sending, look, places, session))]
     for action in ("deny", "ask"):
         group = [decision for decision in decisions if decision.action == action]

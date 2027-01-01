@@ -7,7 +7,6 @@ import binascii
 import csv
 import gzip
 import hashlib
-import hmac
 import io
 import json
 import os
@@ -93,7 +92,16 @@ def key():
 
 
 def fingerprint(value, known_key=None):
-    return hmac.new(known_key or key(), value.encode("utf-8", "replace"), hashlib.sha256).hexdigest()[:12]
+    return hashlib.blake2b(value.encode("utf-8", "replace"), digest_size=6, key=known_key or key()).hexdigest()
+
+
+def recognized(text, marks):
+    """(value, name, fingerprint) for every word in a text that is a secret we have seen before."""
+    known_key = key() if marks else None
+    for word in list(dict.fromkeys(re.findall(r"[^\s\"'`=,;<>(){}\[\]\\]{6,200}", text)))[:20_000] if marks else []:
+        for part in {word, word.rpartition(":")[2].partition("@")[0], word.strip(".:")}:
+            if len(part) >= 6 and (mark := fingerprint(part, known_key)) in marks:
+                yield part, marks[mark], mark
 
 
 # Values ---------------------------------------------------------------------------------------------
@@ -189,17 +197,24 @@ def valid_iban(text):
 # Looking --------------------------------------------------------------------------------------------
 
 class Look:
-    def __init__(self, folder=None, seconds=SECONDS, remembered=None):
-        """remembered is {fingerprint: name} for secrets that were seen before."""
+    def __init__(self, folder=None, seconds=SECONDS, remembered=None, carried=None):
+        """remembered is {fingerprint: name} for secrets that were seen before. carried is {path: [(name, fingerprint)]} for files that hold one in a form that can't be read."""
         self.folder = folder
         self.until = time.monotonic() + seconds
         self.known = {}
-        self.remembered, self.key = remembered or {}, None
+        self.carried, self.key = carried or {}, None
         self.partly = False  # there was too much to look at everything
         for where in dict.fromkeys(filter(None, (str(project.root(folder)) if folder else None, folder))):
             for path in Path(where).glob(".env*"):
                 if path.is_file() and not EXAMPLE.search(path.name):
                     self.known |= in_env(project.read(path))
+        now = self.marks() if remembered else {}
+        self.remembered = {mark: name for mark, name in (remembered or {}).items() if mark not in now}  # the others are found by their value
+
+    def marks(self):
+        """{fingerprint: name} of the secrets in .env."""
+        self.key = self.key or key()
+        return {fingerprint(value, self.key): name for value, name in self.known.items()}
 
     def secret(self, value, name, where, only=False):
         self.key = self.key or key()
@@ -231,12 +246,8 @@ class Look:
                 for label, value in in_line(line, Path(name).suffix in CODE, distinctive):
                     if value not in found and not any(value in other for other in found):
                         found[value] = self.secret(value, label, where)
-        if self.remembered:
-            self.key = self.key or key()
-            for word in list(dict.fromkeys(re.findall(r"[^\s\"'`=,;<>(){}\[\]]{6,200}", text)))[:20_000]:
-                for part in {word, word.rpartition(":")[2].partition("@")[0], word.strip(".:")}:
-                    if len(part) >= 6 and part not in found and (label := self.remembered.get(fingerprint(part, self.key))):
-                        found[part] = Finding("secret", label, where, fingerprint(part, self.key))
+        for value, label, mark in recognized(text, self.remembered):
+            found.setdefault(value, Finding("secret", label, where, mark))
         if not encoded and base not in LOCKS and not Path(name).suffix in CODE:
             for inner in decoded(text[:400_000]):
                 for finding in self.secrets(inner, where, encoded=True) or [self.secret(value, label, where) for value, label in in_env(inner).items() if re.search(r"(?m)^\w+=", inner)]:
@@ -343,6 +354,11 @@ class Look:
 
     def file(self, path):
         path = Path(path)
+        sealed = self.carried.get(os.path.normcase(os.path.normpath(path)), []) if self.carried else []
+        found = self.content(path)
+        return found + [Finding("secret", f"{name} (packed or encoded)", self.short(path), mark) for name, mark in sealed if mark not in {finding.mark for finding in found}]
+
+    def content(self, path):
         try:
             with open(path, "rb") as f:
                 start = f.read(16)
