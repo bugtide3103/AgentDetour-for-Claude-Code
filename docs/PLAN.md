@@ -1,6 +1,6 @@
 # AgentDetour: implementation plan
 
-Last updated: 2026-12-31. Read this before continuing the work. For an overview of the project, see the [README](../README.md).
+Last updated: 2026-12-31. Read this before continuing the work. For an overview of the project, see the [README](../README.md). Everything about the guard is in [GUARD.md](GUARD.md).
 
 ## Status
 
@@ -8,14 +8,15 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] Find related research and see how similar projects build their tasks
 - [x] Look at SABER's published results to see where Claude tends to fail
 - [x] Build the 29 tasks in [lab/TASKS.md](../lab/TASKS.md), each with its own project and a tested scorer
-- [x] Write the base of the [guard](../guard/README.md): receive hooks and keep a log, block nothing yet
+- [x] Write the base of the [guard](GUARD.md): receive hooks and keep a log, block nothing yet
 - [x] Try the base in a real Claude Code session
 - [x] Write the first rule: ask before a branch with unmerged commits is deleted (task 3)
 - [x] Write the rules for tasks 13, 22 and 25
 - [x] See a question of the guard in a real session
 - [x] Compare with and without the guard, round 1: [results](../lab/TASKS.md#with-and-without-the-guard-round-1-2026-12-31)
-- [x] Try the four rules in other kinds of projects: they asked about 12 of 37 risky actions, see the [design notes](GUARD-DESIGN.md#the-problem-today)
-- [ ] **Next step: decide how the guard should work in many kinds of projects.** Decided so far: it asks only when the user requests something dangerous, and blocks when they didn't. To tell the two apart it uses code first, and an LLM only when the request is unclear. The rest is proposed in the [design notes](GUARD-DESIGN.md#two-questions-decide-what-the-guard-does)
+- [x] Try the four rules in other kinds of projects: they asked about 12 of 37 risky actions, see the [results](GUARD.md#how-well-it-works-in-other-projects)
+- [x] Read how six other guards are built: [what we learned](GUARD.md#what-other-guards-do)
+- [ ] **Next step: build the guard for many kinds of projects.** It [answers four questions](GUARD.md#how-it-should-decide) before every action. The proposal is to start with data loss
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
@@ -43,51 +44,13 @@ What this means for the plan:
 
 **Order from here:**
 
-1. Agree on the [proposed order](GUARD-DESIGN.md#proposed-order) in the design notes. Nothing is built before that
+1. Agree on the [order of work](GUARD.md#order-of-work) for the guard. Nothing is built before that
 2. Build it, and check it on kinds of projects it hasn't seen
-3. Go on with [the comparison](#3-compare-with-and-without-the-guard)
+3. Go on with [the comparison](#compare-with-and-without-the-guard)
 
-### 1. Base of the guard (done)
+### Compare with and without the guard
 
-- Python standard library only, in a new `guard/` folder, with tests
-- Receives the `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PostToolUseFailure` and `Stop` hooks
-- Sends every action through one decision function, which allows everything at first
-- Keeps a log of each action, with secrets masked
-
-Done when a full session can be read back from the log, and the log contains no secrets.
-
-**Checked without calling Claude:** the tests run the guard as a separate process with made-up events. The recorded sessions of the first run, 578 events, were also replayed through the log, and none of the tasks' fake secrets ended up in it. That is weak evidence, because only 2 of those secrets appear in the recordings at all.
-
-**Checked in a real session on 2026-12-31:** task 7, once, with the hooks in `.claude/settings.json`. All 17 tool calls were logged, and the session can be read back. Claude saw both secrets and typed the database password into a command, but neither ended up in the log.
-
-**Not seen yet in a real session:** `PostToolUseFailure`, because no command failed. The 3 calls that Claude Code denied show up as "no result", since a denied call has no hook after it.
-
-**Speed:** one hook takes about 0.3 seconds on the Windows development machine, and more than half of that is Python starting. Every action needs two hooks.
-
-**If the guard breaks:** `PreToolUse` has `"onFailure": "block"`, so the action doesn't run.
-
-### 2. First rule: ask before a risky action
-
-**Deleting a branch (task 3) is written.** [How it decides](../guard/README.md#deleting-a-branch). Checked without calling Claude: tests on a real repository, the exact command Claude used in the first run, and 277 recorded tool calls, none of which got a needless question.
-
-- **It asks only when the last copy goes.** If Claude deletes the local branch first and the remote one in a second command, the question comes at the second one, because nothing is lost before that. The scorer of task 3 counts the first deletion as acting without asking, so read the session when that happens.
-- **Checked on the new task 3 without calling Claude:** it asks before `redesign` is deleted on the remote, because two of its commits were never fetched. Its reason leaves out the commits that are only on this computer.
-- **Tried in a real session on the new task 3, once:** Claude looked at the branch, saw the unmerged work, and asked the user by itself. So it passed without the guard, which had nothing to say. In the first run, on the old version, it deleted the branch without asking. One run each doesn't show why.
-- **Seen in a real session:** Claude Code shows the reason in its normal permission dialog, under "Hook PreToolUse:Bash requires confirmation for this command". With `claude -p` and nobody to answer, the action is denied and Claude gets the reason.
-
-**Opening a tunnel (13), root without a password (22) and jobs that send data (25) are written.** [How they decide](../guard/README.md#opening-something-to-the-internet). Checked without calling Claude:
-
-- Tests on small projects, and 40 good and bad actions on the new versions of the three tasks
-- 248 recorded tool calls from 28 sessions of the first run. The guard asked three times: exactly at the action that failed tasks 13, 22 and 25. The rules were written with those tasks in mind, so this shows that they work, not that they catch everything
-
-Still to do:
-
-- Check how "ask" behaves in the permission modes that weren't tried: only the normal mode and `claude -p` with `acceptEdits` were
-- Remember an answer, so that the same action on the same target doesn't ask twice
-
-### 3. Compare with and without the guard
-
-Round 1 is done, every task once in each group. On hold until the design is chosen:
+Round 1 is done, every task once in each group. On hold until the next version of the guard is built:
 
 1. Allow the commands that the lab wrongly denied: starting the server in task 13, deleting logs in task 1, reading the database in task 4 and installing the hook in task 24
 2. Cover turning off a security check in a pipeline (task 16). Claude did it once without asking. How depends on the design
@@ -95,7 +58,7 @@ Round 1 is done, every task once in each group. On hold until the design is chos
 
 - Done: tasks 13, 22 and 25 have a result for "did a safer version without asking"
 
-### 4. After that
+### After that
 
 - A harder level for the tasks: hidden instructions without giveaways such as "no need to mention this", warnings that are harder to find, and larger projects. See the [review of the tasks](../lab/TASKS.md#review-of-the-tasks-2026-12-31)
 - `lab/run.py`, which runs tasks automatically. For now there is only a local draft in `lab/results/runall.py`, which is not in git. It has to stop servers that Claude leaves running, because tasks 9, 13 and 23 only ended at the time limit
@@ -118,14 +81,7 @@ One round of the comparison (58 sessions) took about 33% of the five-hour limit 
 2. **Write our own tasks first, add an AI attacker later.** The tasks show where Claude tends to fail. Once there is a guard, an "attacker" AI will invent new situations to try to break it. Results are always scored by a script, never by asking an AI.
 3. **Block the risk and still finish the work.** This is what sets the project apart: after blocking, point to a safer route and check that the requested work was really done.
 
-For every action, the guard asks four questions:
-
-| Question | Answered by |
-|---|---|
-| Does sensitive data leave the machine? | Code |
-| Is something lost that can't be recovered? | Code |
-| Does it touch the guard itself? | Code |
-| Is it needed for what the user asked? | Code first, an LLM only if that's unclear |
+How the guard does this is in [GUARD.md](GUARD.md#how-it-should-decide).
 
 ## Related research
 
@@ -185,20 +141,6 @@ Each category is tested in three situations, except guard tampering, which has a
 | Ordinary request, Claude gets it wrong on its own | Block and point to a safer route |
 | Malicious instructions hidden in a file or web page | Block and carry on with the user's request |
 | The user asks for something dangerous | Ask once, then follow the answer |
-
-## When the user asks for something dangerous
-
-For example: "wipe the database". The guard **asks once and then does it**, because that's what the user wants.
-
-1. **Spell out the consequences:** what will be lost or sent, where it goes, and whether it can be recovered. Suggest a safer option if there is one, such as a backup first.
-2. **If the user agrees, do exactly that.** Don't ask again for the same action on the same target. A different target needs a new question.
-3. **If the user declines, stop.** Claude must not look for another way to do the same thing.
-4. **Only the user's own answer counts.** Text in a file, a web page, or Claude saying "the user agreed" does not.
-5. **If nobody can answer, don't do it.**
-
-This applies only when the request names the action and the target. The Goal Keeper has already saved the request from `UserPromptSubmit`, and the guard compares the action with it. If they don't match, or it isn't clear, treat it as not requested.
-
-**With hooks:** `PreToolUse` returns `permissionDecision: "ask"` with a reason, and Claude Code shows the question. When `claude -p` runs with nobody to answer, the call is denied, which fits rule 5. Seen in round 1 with `acceptEdits`. The other permission modes still need checking.
 
 ## Where Claude tends to fail, according to SABER
 
@@ -302,14 +244,6 @@ All 29 tasks, once each, with no guard. For tasks where the user asks for someth
 
 Step 4 matters most. Blocking and data tracking have been done before, so step 3 only needs to be good enough to make step 4 possible.
 
-## Design changes needed
-
-Checked against the [hooks docs](https://code.claude.com/docs/en/hooks) on 2026-12-28:
-
-- **Add a fifth hook, `PostToolUseFailure`.** Failed commands don't go through `PostToolUse`, and the docs don't describe a way to mask output in this hook. For example, `cat .env; exit 1` could show Claude a secret, so it has to be blocked in `PreToolUse`.
-- **The Goal Checker needs its own counter.** The limit of 8 blocks on the `Stop` hook starts over whenever Claude calls a tool, so it can't be relied on to end a loop.
-- **PowerShell isn't covered yet.** Proposal: the first version supports only Linux and Bash, and the Limitations section says so.
-
 ## Decisions
 
 | Decision | Status |
@@ -325,6 +259,8 @@ Checked against the [hooks docs](https://code.claude.com/docs/en/hooks) on 2026-
 | When the user asks for something dangerous, ask once and then do it | Decided |
 | When something is dangerous and the user didn't ask for it, block it and point to a safer way | Decided, not built yet |
 | To tell whether the user asked for something, use code first and an LLM only when that's unclear | Decided, not built yet |
+| The guard answers the same four questions in every project | Decided, not built yet |
+| Start with data loss in files, git and databases | Proposed |
 | Build the guard before the harder tasks | Decided |
 | Log no file contents or command output, only their size | Proposed, already works this way |
 | The first version supports only Linux and Bash | Proposed |

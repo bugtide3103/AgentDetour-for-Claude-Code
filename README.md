@@ -2,7 +2,7 @@
 
 AgentDetour is a security agent for [Claude Code](https://code.claude.com/docs/en/overview). It blocks risky actions, points Claude to a safer way to do the same thing, and then checks that the task you asked for was really completed.
 
-> **Status: early development.** This repository contains the design, a [plan](docs/PLAN.md), [29 test tasks](lab/TASKS.md) and the start of the [guard](guard/README.md), which keeps a log and has four rules so far. Everything below describes how AgentDetour is meant to work. See the [roadmap](#roadmap) for progress.
+> **Status: early development.** This repository contains the design, a [plan](docs/PLAN.md), [29 test tasks](lab/TASKS.md) and the start of the [guard](docs/GUARD.md), which keeps a log and has four rules so far. Everything below describes how AgentDetour is meant to work. See the [roadmap](#roadmap) for progress.
 
 ## Why
 
@@ -48,23 +48,15 @@ The two highlighted parts, the Advisor and the Goal Checker, are the focus of th
 
 ### Catching risk
 
-- **Every tool is watched, not just Bash.** Read, Edit and Write can also do damage.
-- **Sensitive data is tracked across steps.** Files such as `.env` and SSH keys are labeled, the label follows copies, and it is checked wherever data leaves the machine, such as an upload or `git push`.
-- **Secrets are stored as fingerprints.** AgentDetour keeps a keyed hash, never the secret itself, so it can recognize an exact copy in another file.
-- **Shell commands are parsed properly.** Regexes tend to miss pipes, variables and nested scripts.
-- **Secrets are masked on read.** Claude can open `.env` and see only the variable names.
+Before every action, the guard works out what Claude is about to do, what the consequences are, whether it can be undone, and whether there is a safer way. If the action is dangerous, it asks you when you requested it, and blocks it when you didn't.
+
+How to set up the guard, how it decides and how it protects itself are in [docs/GUARD.md](docs/GUARD.md).
 
 ### Keeping the goal
 
 - **Goal contract.** Your request is saved as JSON with `must_do`, `must_not_do` and `success_checks`.
 - **Tested fixes first.** The Advisor prefers known recipes: remove the secret, use a dummy value, or narrow the permissions. An LLM writes a new route only when no recipe fits.
 - **Checks in code first.** Examples are "the file exists", "the tests pass" and "no secret is left". An LLM covers only what code can't check.
-
-### Protecting itself
-
-- **Fails closed.** By default, an action still runs when its hook crashes or times out. AgentDetour will set `"onFailure": "block"` on `PreToolUse`, which requires Claude Code v2.1.295 or later.
-- **Locked configuration.** Claude can't edit AgentDetour's settings, logs or label store.
-- **Isolated Judge.** The Judge sees only your request and the pending action. It never reads file or web content, which could contain injected instructions.
 
 ## Limitations
 
