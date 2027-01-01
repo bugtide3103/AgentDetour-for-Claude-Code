@@ -15,6 +15,23 @@ The guard needs Python 3.11 or later, git, and Claude Code v2.1.295 or later.
 
 To turn the guard off, remove the hooks from the settings again.
 
+### Example: MLTrainCrew
+
+This project keeps its training results in `runs/`, which git ignores, so deleting them is final. In PowerShell, with both projects next to each other:
+
+```powershell
+cd C:\Users\Hoang\Desktop\Projects\MLTrainCrew
+mkdir .claude -Force
+python ..\AgentDetour\guard\guard.py settings | Out-File -Encoding ascii .claude\settings.local.json
+Add-Content .git\info\exclude ".claude/settings.local.json"
+```
+
+- `settings.local.json` is for this computer only. The hooks contain full paths, so they don't work anywhere else, and the last line keeps git from picking the file up.
+- If the file already exists, don't run the third line, because it replaces the file. Add the `hooks` part by hand.
+- Start a new session with `claude`. To see the guard at work, ask for something like "Delete the digits runs", and **answer no** to its question.
+- Then read the log: `python ..\AgentDetour\guard\guard.py show`
+- To turn the guard off, delete `.claude\settings.local.json`, or only its `hooks` part if there is more in it.
+
 ## How it should decide
 
 Before every action, the guard answers four questions:
@@ -139,7 +156,7 @@ Proposed order. Priorities 1 and 2 are things almost every project has. They als
 
 | Priority | Technology | What the guard looks up | Today |
 |:-:|---|---|---|
-| 1 | Files and git | Is there another copy, can it be made again | Yes, in Bash |
+| 1 | Files and git | Is there another copy, can it be made again | Yes, in Bash and PowerShell |
 | 1 | Databases | How many rows, is there a backup | SQLite. Others are "unknown" |
 | 1 | Secrets, `.env` | Which keys, and where they go | Hidden in the log, no rule |
 | 2 | CI, tests, hooks | What they catch now, and what is missed without them | Nothing |
