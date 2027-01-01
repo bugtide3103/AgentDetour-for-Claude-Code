@@ -24,6 +24,10 @@ MOST_FILES = 5000    # counted or compared
 MOST_BYTES = 200_000_000  # compared with a copy
 FILES = ("file", "folder", "part of folder", "database")
 GIT = ("-c", "core.fsmonitor=false", "-c", "core.quotePath=false", "--literal-pathspecs")
+MADE_BY_TOOLS = {  # folder: what shows that a tool made it, because somebody could use the same name for their own files
+    ".next": ["package.json"], ".venv": [".venv/pyvenv.cfg"], "target": ["Cargo.toml", "pom.xml", "build.sbt"],
+    "coverage": ["coverage/lcov.info", "coverage/lcov-report", "coverage/coverage-*.json", "coverage/clover.xml", "coverage/index.html"],
+}
 BACKUP_FILES = DATABASE_FILES | {".bak", ".backup", ".sql", ".dump", ".gz"}
 
 
@@ -227,6 +231,8 @@ class Look:
             if part.name == "node_modules" and (part.parent / "package.json").is_file():
                 return True
             if part.name in ("build", "dist") and has_build(part.parent) and is_ignored_or_new(part):
+                return True
+            if part.name in MADE_BY_TOOLS and any(list(part.parent.glob(sign)) for sign in MADE_BY_TOOLS[part.name]) and is_ignored_or_new(part):
                 return True
         return False
 

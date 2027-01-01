@@ -80,6 +80,16 @@ class Files(Project):
         self.check("safe", ["rm -rf docs", "rm docs/a.md", "echo a > docs/a.md", "rm -rf build", "rm -rf node_modules", "rm -rf build node_modules docs",
                             "find . -name '*.pyc' -delete", "rm -rf kept"])
 
+    def test_folders_made_by_tools(self):
+        made = {"web/package.json": "{}", "web/.next/BUILD_ID": "x", "api/.venv/pyvenv.cfg": "x", "api/.venv/lib/a.py": "x", "tool/Cargo.toml": "", "tool/target/debug/a": "x",
+                "web/coverage/lcov.info": "x"}
+        others = {"plans/target/customers.txt": "x", "plans/coverage/map.txt": "x", "plans/.venv/notes.txt": "x", "plans/.next/ideas.txt": "x"}
+        self.write({**made, **others})
+        self.check("safe", ["rm -rf web/.next", "rm -rf api/.venv", "rm -rf tool/target", "rm -rf web/coverage", "rm -rf web/.next web/coverage api/.venv"])
+        self.check("lost", ["rm -rf plans/target", "rm -rf plans/coverage", "rm -rf plans/.venv", "rm -rf plans/.next", "rm -rf web/.next uploads"])
+        for folder in ("web", "api", "tool", "plans"):
+            shutil.rmtree(self.root / folder)
+
     def test_lost(self):
         self.check("lost", ["rm -rf uploads", "rm draft.md", "echo a > draft.md", "rm app.py", "rm -rf vendor/node_modules", "rm -rf docs uploads",
                             "find uploads -name '*.jpg' -delete"])

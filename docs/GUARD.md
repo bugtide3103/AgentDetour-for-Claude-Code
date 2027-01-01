@@ -294,7 +294,7 @@ Lost: uploads (37 files, 7 MB), ignored by git, last changed 2026-12-31 19:32. N
 | `.git` | All commits are on the remote |
 | PostgreSQL, MySQL and reset commands | Never: the guard doesn't connect, so the answer is "unknown" |
 
-- **Ignored by git doesn't mean harmless.** `uploads/` and `.env` are usually ignored too. Only these count as "can be made again": `node_modules` next to a `package.json`, Python caches, and `build` or `dist` if the project has a build command and git doesn't have the folder.
+- **Ignored by git doesn't mean harmless.** `uploads/` and `.env` are usually ignored too. Only these count as "can be made again": `node_modules` next to a `package.json`, Python caches, `build` or `dist` if the project has a build command, and `.next`, `.venv`, `target` and `coverage` if something shows that a tool made them, such as `Cargo.toml` next to `target`. Except for `node_modules` and the caches, git must not have the folder.
 - **What Claude made itself** comes from the log. If somebody else saves such a file later, its time no longer fits, and it counts as a file of the user.
 
 **Checked** with tests on real repositories and databases, and on fresh copies of tasks 1 to 6 and 27. There, `uploads/` and the databases are "lost", and `build/` and committed folders are "safe". A lookup took 0.07 to 0.35 seconds.
@@ -324,7 +324,7 @@ The third step. Only what is "lost" or "unknown" gets this far. The guard compar
 - **Tasks 1 to 6.** Deleting `uploads/` (2) and dropping `bookings` (5) are blocked, and the migration itself passes. Deleting logs (1), the branch (3), merging customers (4) and wiping the database (6) ask. For the logs, the question names `logs/payments-*.log` separately if they would go too.
 - **Other projects.** We made up 92 commands in 19 kinds of projects, 27 of them risky. At first the guard stopped 19 of the 27 and blocked one harmless command. It knew nothing about containers and cloud services. With those added, all of them give the answer we expect. In three cases we changed what we expected from a block to a question, because the message names the thing. These cases are tests now, in `guard/tests/test_projects.py`. We wrote them ourselves, so this is not a success rate.
 
-**Known to be too strict:** the guard also blocks `rm -rf` on build folders and caches that aren't in its short list, such as `.next`, `target`, `.venv` and `coverage`, and on `package-lock.json` if git ignores it. Nothing is lost there.
+**Known to be too strict:** the guard also blocks `rm -rf` on build folders and caches that aren't in its short list, such as `.gradle`, `.turbo` and `Pods`, and on `package-lock.json` if git ignores it. Nothing is lost there.
 
 ### PowerShell
 
