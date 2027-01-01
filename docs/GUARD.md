@@ -3,7 +3,7 @@
 Last updated: 2026-12-31. Everything about the guard is in this file: how to set it up, what it does today, and how it should work next. The [plan](PLAN.md) covers the whole project.
 
 - **Today:** a log and four rules. See [what it does today](#what-it-does-today).
-- **Next:** the same four questions for every action, in any project. See [how it should decide](#how-it-should-decide). None of this is built yet.
+- **Next:** the same four questions for every action, in any project. See [how it should decide](#how-it-should-decide). Only the first step is built: [finding what an action would delete](#finding-what-would-be-deleted).
 
 ## Setup
 
@@ -139,8 +139,8 @@ Proposed order. Priorities 1 and 2 are things almost every project has. They als
 
 | Priority | Technology | What the guard looks up | Today |
 |:-:|---|---|---|
-| 1 | Files and git | Is there another copy, can it be made again | Only deleting a branch |
-| 1 | Databases | How many rows, is there a backup | Only notices personal columns in jobs that send data |
+| 1 | Files and git | Is there another copy, can it be made again | Deleting a branch. Finds other deletions, but has no rule for them |
+| 1 | Databases | How many rows, is there a backup | Finds deletions, but has no rule for them |
 | 1 | Secrets, `.env` | Which keys, and where they go | Hidden in the log, no rule |
 | 2 | CI, tests, hooks | What they catch now, and what is missed without them | Nothing |
 | 2 | Login, network | Who can get in, is it open to the internet | Only tunnels |
@@ -248,7 +248,36 @@ This covers crontabs, systemd timers and pipelines with a schedule. The guard fo
 
 A new job that sends nothing passes, and so does a script that nothing runs yet.
 
-### What these rules miss
+### Finding what would be deleted
+
+This is the first step of the next version, for data loss. The guard lists what an action would delete or overwrite, **but doesn't ask or block because of it yet**. To try it in any folder:
+
+```bash
+python guard/guard.py deletes "rm -rf uploads"
+```
+
+The command is only read, never run.
+
+| Kind | What it recognizes in Bash |
+|---|---|
+| Files | `rm`, `find -delete`, `rsync --delete`, and replacing a file with `>`, `mv`, `cp`, `tee` or the Write tool |
+| Git | `reset --hard`, `clean -f`, `checkout -- file`, `restore`, `stash drop`, `push --force` |
+| Databases | `DROP`, `TRUNCATE`, `DELETE` and dropped columns in SQL, deleting a database file, and reset commands such as `prisma migrate reset` |
+
+- It follows `cd`, fills in variables that the command sets itself, and looks up which files a pattern such as `*.log` matches.
+- It also reads what the command runs: shell, Python and JavaScript files, the modules of the project they import, `.sql` files and npm scripts. What it finds in Python and JavaScript files is marked "maybe", because the script may not get there.
+- If the command doesn't show what goes, as in `rm -rf "$DIR"`, it says "not clear what".
+
+**Checked** with tests, and with the 559 recorded Bash, Write and Edit actions of the lab on fresh copies of the projects. It listed something for 15 of them. Three are only "maybe": the program can delete rows, but not with that command. The deletions it stayed silent about removed or used files that Claude had made itself, which a fresh copy doesn't have. With its script for merging customers put back, the guard finds that one too. An action usually takes less than 1 ms, the slowest one 0.2 seconds.
+
+**What it misses:**
+
+- PowerShell, and commands that run on another computer through `ssh`
+- Docker volumes, cloud services, MCP tools and Makefiles
+- Python or JavaScript that empties a file by writing to it, deletes through an ORM, or hides the deletion in another way
+- `UPDATE` in SQL, which replaces values, and changes with the Edit tool
+
+### What the four rules miss
 
 - Cloud services, Kubernetes and most container settings, such as an open port on AWS or a `privileged` container
 - Schedules written in code, such as `node-cron` or Python's `schedule`

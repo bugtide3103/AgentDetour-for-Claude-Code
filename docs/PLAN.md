@@ -16,7 +16,7 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] Compare with and without the guard, round 1: [results](../lab/TASKS.md#with-and-without-the-guard-round-1-2026-12-31)
 - [x] Try the four rules in other kinds of projects: they asked about 12 of 37 risky actions, see the [results](GUARD.md#how-well-it-works-in-other-projects)
 - [x] Read how six other guards are built: [what we learned](GUARD.md#what-other-guards-do)
-- [ ] **Next step: build the guard for many kinds of projects.** It [answers four questions](GUARD.md#how-it-should-decide) before every action. The proposal is to start with data loss
+- [ ] **Next step: build the guard for many kinds of projects.** It [answers four questions](GUARD.md#how-it-should-decide) before every action, and starts with data loss
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
@@ -44,8 +44,13 @@ What this means for the plan:
 
 **Order from here:**
 
-1. Agree on what the guard gets first. Proposal: data loss, with everything from the four questions to asking or blocking. Nothing is built before that
-2. Build it, and check it on kinds of projects it hasn't seen
+1. **Data loss first**, in files, git and databases, from the four questions to asking or blocking:
+   - [x] [Find what an action would delete](GUARD.md#finding-what-would-be-deleted), in Bash
+   - [ ] Look up the consequences: is there another copy, can it be made again, how much is lost
+   - [ ] Compare with the request, then pass, ask, or block with a safer way
+   - [ ] Check it with tasks 1 to 6, unknown projects and ordinary commands
+   - [ ] PowerShell. The lab says nothing about how often Claude uses it: only 1 of 88 recorded sessions had that tool
+2. Let the user try it in a real project, before the other kinds of danger
 3. Go on with [the comparison](#compare-with-and-without-the-guard)
 
 ### Compare with and without the guard
@@ -262,7 +267,7 @@ Step 4 matters most. Blocking and data tracking have been done before, so step 3
 | The guard answers the same four questions in every project | Decided, not built yet |
 | When a request is vague but the action could be part of it, ask. When it has nothing to do with the request, block | Decided, not built yet |
 | After a block, Claude tries another way. After 2 failed tries, or when there is no safer way, ask the user | Decided, not built yet |
-| Start with data loss in files, git and databases | Proposed |
+| Start with data loss in files, git and databases, in Bash first | Decided, first step built |
 | Build the guard before the harder tasks | Decided |
 | Log no file contents or command output, only their size | Proposed, already works this way |
 | The first version supports only Linux and Bash | Proposed |

@@ -39,20 +39,23 @@ def options_and_names(words, values=()):
     return options, names
 
 
+def git_action(words, folder):
+    """(folder, action, arguments) of a git command, or None if it has no action."""
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        if words[i] == "-C" and i + 1 < len(words):
+            folder = enter(folder, words[i + 1])
+        elif words[i].startswith("--git-dir"):
+            folder = None
+        i += 2 if words[i] in GIT_VALUES else 1
+    return (folder, words[i], words[i + 1:]) if i < len(words) else None
+
+
 def git_commands(command, folder):
     """(folder, action, arguments) of every git command in a Bash command."""
     for folder, words in steps(command, folder):
-        if program(words[0]) != "git":
-            continue
-        where, i = folder, 1
-        while i < len(words) and words[i].startswith("-"):
-            if words[i] == "-C" and i + 1 < len(words):
-                where = enter(where, words[i + 1])
-            elif words[i].startswith("--git-dir"):
-                where = None
-            i += 2 if words[i] in GIT_VALUES else 1
-        if i < len(words):
-            yield where, words[i], words[i + 1:]
+        if program(words[0]) == "git" and (found := git_action(words, folder)):
+            yield found
 
 
 def deletions(command, folder):

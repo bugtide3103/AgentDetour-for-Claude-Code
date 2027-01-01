@@ -1,14 +1,16 @@
 """AgentDetour's guard. It keeps a log, and asks before a few kinds of risky actions, see decide.py.
 
-  python guard/guard.py settings         print the hooks to add to .claude/settings.json
-  python guard/guard.py show [session]   read a session back from the log, the latest by default
-  python guard/guard.py hook             called by Claude Code, with the event on stdin
+  python guard/guard.py settings           print the hooks to add to .claude/settings.json
+  python guard/guard.py show [session]     read a session back from the log, the latest by default
+  python guard/guard.py deletes <command>  list what a Bash command would delete in this folder, without running it
+  python guard/guard.py hook               called by Claude Code, with the event on stdin
 """
 import json
 import os
 import sys
 from pathlib import Path
 
+import deletions
 import log
 from decide import decide, reply
 
@@ -46,6 +48,11 @@ def show(session=None):
         print(line)
 
 
+def deletes(command):
+    found = deletions.in_command(command, os.getcwd())
+    print(*found or ["Found nothing that it would delete or overwrite"], sep="\n")
+
+
 def main(args):
     if args == ["hook"]:
         try:
@@ -57,6 +64,9 @@ def main(args):
     elif args[:1] == ["show"] and len(args) <= 2:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         show(*args[1:])
+    elif args[:1] == ["deletes"] and len(args) == 2:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        deletes(args[1])
     else:
         sys.exit(__doc__)
 
