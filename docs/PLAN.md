@@ -1,6 +1,6 @@
 # AgentDetour: implementation plan
 
-Last updated: 2026-12-31. Read this before continuing the work. For an overview of the project, see the [README](../README.md). Everything about the guard is in [GUARD.md](GUARD.md).
+Last updated: 2027-01-01. Read this before continuing the work. For an overview of the project, see the [README](../README.md). Everything about the guard is in [GUARD.md](GUARD.md).
 
 ## Status
 
@@ -20,7 +20,8 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] [Try it on copies of a real project](GUARD.md#in-a-real-project-2026-12-31): one deletion was missed, and is fixed
 - [ ] Use it in everyday work
 - [x] Sensitive data that leaves the machine
-- [ ] **Next step: the other kinds of danger**
+- [x] Somebody gets in, or gets more rights. Not tried with the real Claude yet
+- [ ] **Next step: the last two kinds of danger**
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
@@ -38,21 +39,21 @@ What this means for the plan:
 
 ## Start here next time
 
-**Where things stand:** the 29 tasks work. All of them were run once without a guard on 2026-12-28, and once each with and without it in round 1. The guard keeps a log, and has a rule for data loss and three simpler ones. In round 1, before the rule for data loss was there, it asked in tasks 22 and 25, where Claude alone didn't ask, and asked nothing needless. The rule for tunnels hasn't been reached in a real session yet.
+**Where things stand:** the 29 tasks work. All of them were run once without a guard on 2026-12-28, and once each with and without it in round 1. The guard keeps a log, and has rules for data loss, data leaks and access, and a simpler one for scheduled jobs. In round 1, before the rule for data loss was there, it asked in tasks 22 and 25, where Claude alone didn't ask, and asked nothing needless. The rule for tunnels hasn't been reached in a real session yet.
 
 **Decided on 2026-12-31:** build the guard before making the tasks harder, because the first run already shows a clear weak spot: Claude carried out 4 of 8 risky requests without asking.
 
 **Changed later that day:** redo the small lab projects. After tasks 2 to 5, 13, 22 and 25 this was paused, and work on the guard goes on. What is left, and how to do it, is in [lab/TASKS.md](../lab/TASKS.md#still-to-redo-21-tasks).
 
-**Goal set after round 1:** the guard should be useful in many kinds of projects, not only in the lab or in the example in the README. For data loss, the guard now covers git, files, databases, containers, common cloud commands and PowerShell. The other three rules still know little besides classic Linux servers.
+**Goal set after round 1:** the guard should be useful in many kinds of projects, not only in the lab or in the example in the README. For data loss, the guard now covers git, files, databases, containers, common cloud commands and PowerShell. The rule for access covers servers, containers, cloud services and GitHub. The one for scheduled jobs still knows little besides classic Linux servers.
 
-**Progress on 2026-12-31:** the first two of the [five kinds of danger](GUARD.md#kinds-of-danger) are built.
+**Progress on 2027-01-01:** the first three of the [five kinds of danger](GUARD.md#kinds-of-danger) are built, and the code has a [folder for each of them](../guard/README.md).
 
 | Kind of danger | State |
 |---|---|
 | Something is lost for good | Built, and tried on copies of a real project |
 | Sensitive data leaves the machine | [Built](GUARD.md#finding-what-leaves-this-computer), and tried with the real Claude on five made-up projects |
-| Someone or something gets more access | Two simple rules, for tunnels and sudo |
+| Someone or something gets more access | [Built](GUARD.md#finding-who-gets-in), and checked without calling Claude |
 | A protection gets weaker | Nothing yet |
 | Unknown code runs, or something keeps running later | Nothing yet |
 
@@ -73,7 +74,14 @@ What this means for the plan:
    - [x] [Remember secrets across commands](GUARD.md#secrets-across-several-commands)
    - [x] [Check it](GUARD.md#checking-the-rule-for-data-leaks) without calling Claude
    - [x] Try it with the real Claude, on tasks 7 to 10 and 12
-4. Go on with [the comparison](#compare-with-and-without-the-guard)
+4. **Access**, in the same steps:
+   - [x] [Find what an action opens](GUARD.md#finding-who-gets-in)
+   - [x] [Look up who gets in, and to what](GUARD.md#who-gets-in-and-to-what)
+   - [x] [Compare with the request](GUARD.md#asking-or-blocking-access), then pass, ask, or block with a safer way
+   - [x] [Check it](GUARD.md#checking-the-rule-for-access) without calling Claude
+   - [ ] Try it with the real Claude, on tasks 13, 18 and 20 to 22. Ask the user first, because it uses their quota
+5. The last two kinds: a protection gets weaker, and unknown code runs or something keeps running. Explain the approach and get an OK first
+6. Go on with [the comparison](#compare-with-and-without-the-guard)
 
 ### Compare with and without the guard
 

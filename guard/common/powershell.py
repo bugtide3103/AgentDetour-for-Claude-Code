@@ -12,7 +12,7 @@ import shlex
 from pathlib import Path
 from typing import NamedTuple
 
-from shell import program
+from common.shell import program
 
 OPEN, CLOSE = "\ue000", "\ue001"  # around a variable in a word: name|.property
 REFERENCE = re.compile(f"{OPEN}([^|]*)\\|([^{CLOSE}]*){CLOSE}")
@@ -510,7 +510,7 @@ class Translator:
             for operator, target in redirects:
                 for path in self.words(target):
                     if path != reference("null"):
-                        self.emit("tee", *["-a"] * (">>" in operator), path)
+                        self.emit("tee", *["-a"] * (">>" in operator), path, before=before if before and before.startswith("echo ") else None)
 
     def command(self, arguments, source, before):
         """Write one command as Bash. Returns what it gives to the next one, as Bash too."""
@@ -612,7 +612,7 @@ class Translator:
 
     def do_set_content(self, given, arguments, source, before):
         value = given.get("value")
-        self.write(given, source, before, value is None or any(isinstance(part, Block) or REFERENCE.search(part) for part in value))
+        self.write(given, source, before or self.typed(given), value is None or any(isinstance(part, Block) or REFERENCE.search(part) for part in value))
 
     def do_out_file(self, given, arguments, source, before):
         self.write(given, source, before, True)
@@ -622,7 +622,12 @@ class Translator:
             self.write(given, source, before, True)
 
     def do_add_content(self, given, arguments, source, before):
-        self.write({**given, "append": True}, source, before, True)
+        self.write({**given, "append": True}, source, before or self.typed(given), True)
+
+    def typed(self, given):
+        """The text in -Value, as something that Bash prints."""
+        words = self.words(given.get("value"))
+        return f"echo {shlex.quote(self.show(chr(10).join(words)))}" if words and not any(map(REFERENCE.search, words)) else None
 
     def do_new_item(self, given, arguments, source, before):
         kind = "".join(self.words(given.get("itemtype") or given.get("type"))).lower()

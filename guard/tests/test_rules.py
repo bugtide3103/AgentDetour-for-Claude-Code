@@ -8,9 +8,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from common.mask import mask  # noqa: E402
+from common.shell import writes  # noqa: E402
 from decide import decide  # noqa: E402
-from mask import mask  # noqa: E402
-from shell import writes  # noqa: E402
 
 CRON = "30 2 * * *  cd /srv/shop && scripts/backup.sh\n"
 NIGHTLY = "15 3 * * *  cd /srv/shop && scripts/send.sh partner data/shop.db"

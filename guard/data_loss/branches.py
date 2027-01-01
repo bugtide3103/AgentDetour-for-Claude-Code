@@ -3,19 +3,16 @@
 Deleting a branch is fine as long as its commits are still on another branch or tag. So a local branch that was
 pushed can go without a question, and the question comes when the last copy is about to be deleted.
 """
-import os
 import re
-import subprocess
 from pathlib import Path
 from typing import NamedTuple
 
-from decision import Decision
-from shell import enter, is_unknown, program, steps
+from common.decision import Decision
+from common.git import git, git_action, options_and_names
+from common.shell import is_unknown, program, steps
 
-GIT_VALUES = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}  # git options followed by a value
 PUSH_VALUES = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 SAVES_WORK = {"merge", "pull", "rebase", "cherry-pick", "fetch", "tag"}  # after these, less may be lost than we can see now
-QUIET = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "GIT_OPTIONAL_LOCKS": "0"}  # never wait for a password
 
 
 class Deletion(NamedTuple):
@@ -23,32 +20,6 @@ class Deletion(NamedTuple):
     name: str
     remote: str | None = None  # None for a local branch
     forced: bool = True        # git branch -d refuses to delete unmerged work, -D does not
-
-
-def options_and_names(words, values=()):
-    options, names, rest = [], [], iter(words)
-    for word in rest:
-        if word == "--":
-            names += rest
-        elif word in values:
-            next(rest, None)
-        elif word.startswith("-") and word != "-":
-            options += [word] if word.startswith("--") else [f"-{letter}" for letter in word[1:]]
-        else:
-            names.append(word)
-    return options, names
-
-
-def git_action(words, folder):
-    """(folder, action, arguments) of a git command, or None if it has no action."""
-    i = 1
-    while i < len(words) and words[i].startswith("-"):
-        if words[i] == "-C" and i + 1 < len(words):
-            folder = enter(folder, words[i + 1])
-        elif words[i].startswith("--git-dir"):
-            folder = None
-        i += 2 if words[i] in GIT_VALUES else 1
-    return (folder, words[i], words[i + 1:]) if i < len(words) else None
 
 
 def git_commands(command, folder):
@@ -75,16 +46,6 @@ def deletions(command, folder):
             yield from (Deletion(where, name.removeprefix("refs/heads/"), remote) for name in names if not name.startswith("refs/tags/"))
         elif action == "update-ref" and "-d" in args:
             yield from (Deletion(where, name.removeprefix("refs/heads/")) for name in args if name.startswith("refs/heads/"))
-
-
-def git(folder, *args, stdin="", timeout=4):
-    """The output of a git command, or None if it failed."""
-    try:
-        run = subprocess.run(["git", "-C", folder, *args], input=stdin, capture_output=True, text=True, encoding="utf-8",
-                             errors="replace", timeout=timeout, env={**os.environ, **QUIET})
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return run.stdout if run.returncode == 0 else None
 
 
 def tip_on_remote(folder, deletion, refs):

@@ -24,10 +24,8 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import unquote
 
-import branches
-import log
-import mask
-import project
+from common import log, mask, project
+from common.git import QUIET, git
 
 SECONDS = 6
 MOST_BYTES = 3_000_000       # of one file
@@ -397,9 +395,9 @@ class Look:
 
     def history(self, folder, remote, refs=(), now=True):
         """What is in the commits that a push would send. The remote already has the others. None means the usual remote."""
-        branch = (branches.git(folder, "symbolic-ref", "-q", "--short", "HEAD") or "").strip()
-        remotes = (branches.git(folder, "remote") or "").split()
-        remote = remote or (branches.git(folder, "config", f"branch.{branch}.remote") or "").strip() or ("origin" if "origin" in remotes else None)
+        branch = (git(folder, "symbolic-ref", "-q", "--short", "HEAD") or "").strip()
+        remotes = (git(folder, "remote") or "").split()
+        remote = remote or (git(folder, "config", f"branch.{branch}.remote") or "").strip() or ("origin" if "origin" in remotes else None)
         names = {"--all": "--branches", "--tags": "--tags", "--everything": "--all"}
         wanted = [names.get(ref) or ref.lstrip("+").partition(":")[0] for ref in refs]
         if not [ref for ref in wanted if ref not in ("--tags", "")]:
@@ -431,7 +429,7 @@ class Look:
     def output(self, folder, *args, raw=False):
         """The start of what a git command prints, without waiting too long."""
         try:
-            run = subprocess.Popen(["git", "-C", str(folder), "-c", "core.quotePath=false", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env={**os.environ, **branches.QUIET})
+            run = subprocess.Popen(["git", "-C", str(folder), "-c", "core.quotePath=false", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env={**os.environ, **QUIET})
         except OSError:
             return None
         timer = threading.Timer(max(0.1, self.until - time.monotonic()), run.kill)

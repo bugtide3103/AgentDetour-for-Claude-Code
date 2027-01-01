@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from shell import program, writes
+from common.shell import program, writes
 
 SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build"}
 PROSE = {".md", ".txt", ".rst", ".html"}  # text about a command doesn't run it

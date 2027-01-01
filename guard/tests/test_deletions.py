@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from deletions import find, in_command  # noqa: E402
+from data_loss.deletions import find, in_command  # noqa: E402
 
 FILES = {
     "uploads/a.jpg": "a", "uploads/b.jpg": "b", "uploads/old/c.jpg": "c", "logs/app-1.log": "1", "logs/app-2.log": "2", "logs/pay-1.log": "3",

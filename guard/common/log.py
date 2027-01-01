@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from mask import HIDDEN, NAME, known_secrets, mask
+from common.mask import HIDDEN, NAME, known_secrets, mask
 
 CONTENTS = {"content", "old_string", "new_string", "new_source"}  # tool inputs that hold file contents
 MAX_TEXT = 4000  # characters kept of a prompt, command or answer

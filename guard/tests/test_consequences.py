@@ -14,10 +14,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import consequences  # noqa: E402
-import deletions  # noqa: E402
-import log  # noqa: E402
-import session  # noqa: E402
+from common import log, session  # noqa: E402
+from data_loss import consequences, deletions  # noqa: E402
 from test_branches import git  # noqa: E402
 
 COMMITTED = {"docs/a.md": "a", "docs/b.md": "b", "app.py": "print(1)", "package.json": '{"scripts": {"build": "node build.js"}}',
@@ -121,7 +119,7 @@ class Files(Project):
         self.check("lost", [f"rm -rf {other.as_posix()}"])
 
     def test_without_an_answer_from_git(self):
-        with mock.patch.object(consequences.branches, "git", return_value=None):
+        with mock.patch.object(consequences, "git", return_value=None):
             self.check("unknown", ["rm -rf docs"])
 
     def test_out_of_time(self):

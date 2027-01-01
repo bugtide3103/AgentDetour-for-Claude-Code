@@ -12,12 +12,10 @@ import time
 from pathlib import Path
 from typing import NamedTuple
 
-import code_reader
-import powershell
-import project
-import sql
-from branches import git_action, options_and_names
-from shell import place, program, unwrap, walk
+from common import code_reader, powershell, project
+from common.git import git_action, options_and_names
+from common.shell import place, program, unwrap, walk
+from data_loss import sql
 
 DATABASE_FILES = {".db", ".sqlite", ".sqlite3", ".db3", ".mdb", ".duckdb"}
 RUNNERS = {"npx", "bunx", "pnpx", "bundle", "poetry", "uv", "pipenv", "php"}

@@ -10,9 +10,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import log  # noqa: E402
-import request  # noqa: E402
-import session  # noqa: E402
+from common import log, request, session  # noqa: E402
 from decide import decide  # noqa: E402
 from test_branches import git  # noqa: E402
 from test_consequences import Project, database  # noqa: E402

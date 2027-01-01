@@ -14,11 +14,10 @@ import tempfile
 from datetime import datetime, timezone
 from typing import NamedTuple
 
-import deletions
-import log
-import sending
-import sensitive
-from branches import git
+from common import log
+from common.git import git
+from data_leak import sending, sensitive
+from data_loss import deletions
 
 
 class Session(NamedTuple):

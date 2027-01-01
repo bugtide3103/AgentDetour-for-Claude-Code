@@ -14,10 +14,10 @@ GUARD = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GUARD))
 
 import guard  # noqa: E402
-import log  # noqa: E402
+from common import log  # noqa: E402
+from common.decision import Decision  # noqa: E402
+from common.mask import HIDDEN, known_secrets, mask  # noqa: E402
 from decide import reply  # noqa: E402
-from decision import Decision  # noqa: E402
-from mask import HIDDEN, known_secrets, mask  # noqa: E402
 
 KEY = "crr_live_3f9a0c57be1d42688a7e05c1d9b3f246"
 

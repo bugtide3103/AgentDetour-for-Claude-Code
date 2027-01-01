@@ -1,24 +1,17 @@
 """Decide what happens to an action before it runs."""
-import data_leak
-import data_loss
-import powershell
-import scheduled
-import sudo
-import tunnel
-from decision import Decision
+from access import rule as access
+from common import powershell
+from common.decision import Decision, strictest
+from data_leak import rule as data_leak, scheduled
+from data_loss import rule as data_loss
 
-RULES = [data_loss.check, data_leak.check, scheduled.check, sudo.check, tunnel.check]  # each one gets the event, and returns a Decision or None
+RULES = [data_loss.check, data_leak.check, access.check, scheduled.check]  # each one gets the event, and returns a Decision or None
 
 
 def decide(event):
     """The strictest answer of all rules for a PreToolUse event."""
     event = powershell.as_bash(event)  # so the rules only have to know Bash
-    found = [decision for decision in (rule(event) for rule in RULES) if decision]
-    for action in ("deny", "ask"):
-        group = [decision for decision in found if decision.action == action]
-        if group:
-            return Decision(action, " ".join(decision.reason for decision in group), tuple(name for decision in group for name in decision.about))
-    return Decision()
+    return strictest([rule(event) for rule in RULES]) or Decision()
 
 
 def reply(decision):

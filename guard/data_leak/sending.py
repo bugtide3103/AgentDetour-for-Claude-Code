@@ -9,11 +9,10 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-import powershell
-import project
-from branches import git_action
-from deletions import Finder, find_matches, find_tests, outside
-from shell import Command, closing, place, program, unwrap, walk
+from common import powershell, project
+from common.git import git, git_action
+from common.shell import Command, closing, place, program, unwrap, walk
+from data_loss.deletions import Finder, find_matches, find_tests, outside
 
 DEPTH = 4
 # Folders that are copied to other people or computers by themselves. Only outside the project, and if the project isn't in there too
@@ -527,7 +526,6 @@ class Tracer:
 
     def committed(self, folder):
         """The files that go into a commit that the same command makes first. Those aren't in the history yet."""
-        from branches import git
         found = []
         if not folder or not any(action == "commit" for _, action, _ in self.added):
             return found
@@ -719,7 +717,6 @@ class Tracer:
 
 def packed(folder):
     """The files that npm publish puts in a package. Without a list, npm takes everything that .npmignore, or else .gitignore, doesn't leave out."""
-    from branches import git
     try:
         chosen = json.loads(project.read(Path(folder, "package.json")) or "{}").get("files")
     except (ValueError, AttributeError):

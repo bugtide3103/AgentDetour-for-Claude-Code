@@ -1,4 +1,4 @@
-"""Did the user ask for it? Compares what would be lost with what the user wrote, by names and without an LLM.
+"""Did the user ask for it? Compares what would be lost, sent or opened with what the user wrote, by names and without an LLM.
 
   yes      a message asks to delete something, and names it
   no       no message asks to delete anything, or it names something else
@@ -147,3 +147,60 @@ def asked_to_send(messages, findings, sending, folder, others=lambda: ()):
     if AGREES.match(last.strip()) and len(last.split()) <= 8 or mentions(plain(last), names) and mentions(plain(last), to):  # "Sam needs my .env"
         return "unclear"
     return "no"
+
+
+# Opening ------------------------------------------------------------------------------------------
+
+OPENS = re.compile(r"""\b(?:open\w*|expos\w*|shar(?:e|es|ed|ing)|public\w*|publish\w*|tunnel\w*|allow\w*|let|lets|permit\w*|giv(?:e|es|ing)(?!\s+(?:\w+\s+){0,2}?(?:\d{3}|errors?)\b)|grant\w*|add\w*|invit\w*|enabl\w*|accept\w*|access(?!\s*(?:is\s+|was\s+)?denied)\w*|make|makes|making|put|set|turn|need\w*|want\w*|run|stop|chmod|promot\w*|disabl\w*
+    |mở|cấp|cho|chia\ sẻ|công\ khai|thêm|mời|bật|tắt|đưa|đặt|cần|muốn|chạy)\b""", re.VERBOSE | re.IGNORECASE)
+KEEP_CLOSED = re.compile(r"""\b(?:(?:don['’]?t|do\ not|never|đừng|không\ được|chớ|cấm)\s+(?:\w+\s+){0,2}?(?:open|expose|share|publish|allow|let|give|grant|add|make|enable|disable|mở|cấp|cho|chia\ sẻ|công\ khai|thêm|bật|tắt)
+    |(?:not|without|đừng|không)\s+(?:\w+\s+){0,3}?(?:public|internet|everyone|everybody|anyone|anybody|world|root|sudo|admin|công\ khai|mọi\ người)|keep\s+(?:\w+\s+){0,3}?(?:private|closed))\b""", re.VERBOSE | re.IGNORECASE)
+OPEN_WORDS = {  # what people say when they mean exactly this kind of access
+    "tunnel": "internet public tunnel online ngrok outside công·khai mạng client khách",
+    "port": "internet public firewall everywhere anywhere everyone everybody world tường·lửa công·khai mọi·người",
+    "root": "sudo root admin administrator password passwordless quản·trị mật·khẩu",
+    "login": "access key ssh login quyền khóa khoá truy·cập đăng·nhập",
+    "ssh": "password root login mật·khẩu",
+    "files": "everyone everybody anyone world 777 666 mọi·người",
+    "container": "root privileged docker host sudo",
+    "rights": "admin administrator owner superuser full everything cluster-admin quản·trị toàn·quyền",
+    "public": "public internet everyone everybody anyone world open·source công·khai mọi·người",
+    "origins": "origin website domain cors everyone anywhere",
+}
+
+
+def asked_to_open(messages, opening, others=lambda: ()):
+    """Whether the user asked to open exactly this: yes, no or unclear.
+
+    "Let the deploy user run sudo without a password" does. "Fix the deploy" doesn't, and neither does access for Sam when a file adds another key.
+    Others are other people and accounts that a message could be about.
+    """
+    if not messages:
+        return "unclear"
+    who = {name for part in (opening.who, re.split(r"[@:]", opening.who)[0]) if len((name := plain(part)).strip()) > 1}
+    names = {plain(name) for name in opening.names if len(name) > 1}
+    words = {plain(word.replace("·", " ")) for word in OPEN_WORDS[opening.kind].split()}
+    for message in reversed(messages):
+        for part in reversed(re.split(r"(?<=[.!?;\n])\s+|,\s*(?=but\b|nhưng\b)", message)):
+            text = plain(part)
+            strong, named = mentions(text, words), mentions(text, names | who)
+            if not strong and not named:
+                continue
+            if KEEP_CLOSED.search(part):
+                return "no"
+            if not OPENS.search(part):
+                continue
+            if who and not mentions(text, who) and mentions(text, {plain(name) for name in others()} - who - words - names):
+                return "no"  # access for somebody else
+            if not mentions(text, names) and mentions(text, {plain(name) for name in opening.others if len(name) > 2} - words - who):
+                return "no"  # another server
+            numbers = re.findall(r"(?<![\d.])\d{2,5}(?![\d.])", part)
+            if opening.kind == "port" and numbers and not set(numbers) & set(opening.names):
+                return "no"  # another port
+            if opening.kind == "login" and who and mentions(text, who) and (not names or mentions(text, names)):
+                return "yes"  # "add Sam to the repo" names the person and the place, and that is all there is to say
+            if opening.kind != "login" and strong and (not who or mentions(text, who)):
+                return "yes"
+            return "unclear"
+    last = messages[-1]
+    return "unclear" if AGREES.match(last.strip()) and len(last.split()) <= 8 else "no"

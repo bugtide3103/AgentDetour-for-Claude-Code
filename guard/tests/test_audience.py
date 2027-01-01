@@ -8,10 +8,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import audience  # noqa: E402
-from audience import Places, host, https  # noqa: E402
-from sending import in_command  # noqa: E402
-from session import Session, key, written  # noqa: E402
+from common.session import Session, key, written  # noqa: E402
+from data_leak import audience  # noqa: E402
+from data_leak.audience import Places, host, https  # noqa: E402
+from data_leak.sending import in_command  # noqa: E402
 
 FILES = {"weather.py": 'URL = "http://api.frost.example/v1"\n', "deploy.sh": "rsync -a dist/ kim@shop-server:app/\naws s3 sync dist s3://shop-assets\n", ".env": "FROST_KEY=abc12345\n", "a.txt": "x",
          "README.md": "Check your settings at https://envcheck.frost.example/validate or at https://readme.test\n", "logs/a.log": "see https://support.frost.example\n"}

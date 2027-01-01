@@ -14,10 +14,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
-import branches
-import project
-from deletions import DATABASE_FILES, SERVICES, outside
-from session import Session, is_own, key
+from common import project
+from common.answer import inside
+from common.git import git
+from common.session import Session, is_own, key
+from data_loss import branches
+from data_loss.deletions import DATABASE_FILES, SERVICES, outside
 
 SECONDS = 6          # for everything together
 MOST_FILES = 5000    # counted or compared
@@ -67,11 +69,6 @@ def some(names, most=3):
     return ", ".join(names[:most]) + (f" and {len(names) - most:,} more" if len(names) > most else "")
 
 
-def inside(path, folder):
-    """Whether a path is the folder or something in it. Both as made by key."""
-    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
-
-
 class Look:
     def __init__(self, losses, session=None, folder=None, seconds=SECONDS):
         self.losses, self.session, self.folder = losses, session or Session(), folder
@@ -80,7 +77,7 @@ class Look:
 
     def git(self, folder, *args):
         left = self.until - time.monotonic()
-        return branches.git(folder, *GIT, *args, timeout=min(4, left)) if left > 0.05 else None
+        return git(folder, *GIT, *args, timeout=min(4, left)) if left > 0.05 else None
 
     def all(self):
         found, files, rows = [], {}, {}
@@ -482,7 +479,7 @@ def has_build(folder):
 
 def is_ignored_or_new(folder):
     """Not for a build folder with files that are in git: somebody keeps those on purpose."""
-    return branches.git(str(folder.parent), "ls-files", "--", folder.name) in ("", None)
+    return git(str(folder.parent), "ls-files", "--", folder.name) in ("", None)
 
 
 def check(losses, session=None, folder=None):

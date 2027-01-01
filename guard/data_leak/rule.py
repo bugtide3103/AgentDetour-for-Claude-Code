@@ -5,14 +5,10 @@ to send, it blocks, and Claude can send a copy without it.
 """
 from pathlib import Path
 
-import audience
-import mask
-import request
-import sending as sendings
-import sensitive
-import session as memory
-from data_loss import decide
-from decision import Decision
+from common import mask, request, session as memory
+from common.answer import decide
+from common.decision import strictest
+from data_leak import audience, sending as sendings, sensitive
 
 SEPARATE = "Make the copy without it in a command of its own, and send it in the next one. Then the guard can check what is really in it."
 
@@ -99,9 +95,4 @@ def check(event):
         return None
     session = memory.load(event)
     look, places = sensitive.Look(event.get("cwd"), remembered=session.marks, carried=memory.carried(session)), audience.Places(event.get("cwd"), session)
-    decisions = [decision for sending in found if (decision := check_one(event, sending, look, places, session))]
-    for action in ("deny", "ask"):
-        group = [decision for decision in decisions if decision.action == action]
-        if group:
-            return Decision(action, " ".join(dict.fromkeys(decision.reason for decision in group)), tuple(dict.fromkeys(name for decision in group for name in decision.about)))
-    return None
+    return strictest([check_one(event, sending, look, places, session) for sending in found])

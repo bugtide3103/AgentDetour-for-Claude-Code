@@ -14,8 +14,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sending import Source, in_command  # noqa: E402
-from sensitive import Look, describe, fingerprint  # noqa: E402
+from data_leak.sending import Source, in_command  # noqa: E402
+from data_leak.sensitive import Look, describe, fingerprint  # noqa: E402
 
 KEY = "carrier_" + "4f9a1c07b2e84d6f"
 WEAK = "compost-77"

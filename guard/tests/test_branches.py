@@ -8,9 +8,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from branches import deletions  # noqa: E402
+from common.shell import commands  # noqa: E402
+from data_loss.branches import deletions  # noqa: E402
 from decide import decide  # noqa: E402
-from shell import commands  # noqa: E402
 
 CLEAN = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 

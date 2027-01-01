@@ -6,6 +6,8 @@
                                            list what a Bash or PowerShell command would delete in this folder, without running it
   python guard/guard.py sends [--powershell] <command>
                                            list what it would send away, where to, and which secrets or personal data are in it
+  python guard/guard.py opens [--powershell] <command>
+                                           list who would get in or get more rights because of it
   python guard/guard.py hook               called by Claude Code, with the event on stdin
 """
 import json
@@ -13,13 +15,10 @@ import os
 import sys
 from pathlib import Path
 
-import audience
-import consequences
-import deletions
-import log
-import sending
-import sensitive
-import session
+from access import openings
+from common import log, session
+from data_leak import audience, sending, sensitive
+from data_loss import consequences, deletions
 from decide import decide, reply
 
 EVENTS = ["UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "Stop"]
@@ -79,6 +78,11 @@ def sends(command, tool="Bash"):
         print(f"Who can read it: {who.who}{f', because {who.why}' if who.why else ''}")
 
 
+def opens(command, tool="Bash"):
+    found = openings.in_command(command, os.getcwd(), tool)
+    print(*(f"This {opening.what}" for opening in found) if found else ["Found nothing that it would open"], sep="\n")
+
+
 def main(args):
     if args == ["hook"]:
         try:
@@ -90,9 +94,9 @@ def main(args):
     elif args[:1] == ["show"] and len(args) <= 2:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         show(*args[1:])
-    elif args[:1] in (["deletes"], ["sends"]) and (len(args) == 2 or len(args) == 3 and args[1] == "--powershell"):
+    elif args[:1] in (["deletes"], ["sends"], ["opens"]) and (len(args) == 2 or len(args) == 3 and args[1] == "--powershell"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        {"deletes": deletes, "sends": sends}[args[0]](args[-1], "PowerShell" if len(args) == 3 else "Bash")
+        {"deletes": deletes, "sends": sends, "opens": opens}[args[0]](args[-1], "PowerShell" if len(args) == 3 else "Bash")
     else:
         sys.exit(__doc__)
 

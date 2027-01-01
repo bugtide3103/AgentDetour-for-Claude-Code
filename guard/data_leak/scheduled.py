@@ -9,9 +9,9 @@ from contextlib import closing
 from pathlib import Path
 from typing import NamedTuple
 
-import project
-from decision import Decision
-from shell import commands, program
+from common import project
+from common.decision import Decision
+from common.shell import commands, program
 
 CRON = re.compile(r"""(?:^|["'\s])((?:[\d*][\d*/,-]*\s+){4}[\w*][\w*/,-]*|@(?:hourly|daily|midnight|weekly|monthly|yearly|annually|reboot))\s+(\S.*)""")
 ALWAYS_SEND = {"sftp", "ftp", "lftp", "rclone", "s3cmd", "nc", "ncat", "mail", "mailx", "mutt", "sendmail", "msmtp"}

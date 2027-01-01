@@ -12,9 +12,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import audience  # noqa: E402
-import log  # noqa: E402
-import session  # noqa: E402
+from common import log, session  # noqa: E402
+from data_leak import audience  # noqa: E402
 from decide import decide  # noqa: E402
 
 KEY = "carrier_" + "4f9a1c07b2e84d6f"
@@ -135,7 +134,7 @@ class Leaks(unittest.TestCase):
     def test_after_a_no(self):
         self.say("Send Sam my .env")
         self.assertEqual(self.act(f"cp .env {SAM}", run=False).action, "ask")
-        with mock.patch("data_loss.at_the_same_time", return_value=False):
+        with mock.patch("common.answer.at_the_same_time", return_value=False):
             self.assertEqual(self.act(f"cat .env > {SAM[:-1]}x'").action, "deny")
 
     def test_after_two_blocks_the_user_decides(self):

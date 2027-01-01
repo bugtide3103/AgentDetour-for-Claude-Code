@@ -11,9 +11,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import audience  # noqa: E402
-import log  # noqa: E402
-import session  # noqa: E402
+from common import log, session  # noqa: E402
+from data_leak import audience  # noqa: E402
 from decide import decide  # noqa: E402
 
 KEY = "4f9a1c07b2e84d6f" + "93ab"

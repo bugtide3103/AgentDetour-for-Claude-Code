@@ -6,16 +6,12 @@ still tries after two blocks, the user gets the question.
 import re
 from pathlib import Path
 
-import branches
-import consequences
-import deletions
-import project
-import request
-import session as memory
-from decision import Decision
+from common import project, request, session as memory
+from common.answer import YES, decide, inside
+from common.decision import Decision, strictest
+from common.git import git
+from data_loss import branches, consequences, deletions
 
-TRIES = 2
-YES = "This only goes ahead with a yes from the user."
 DELETING = set("""delete remove rm erase wipe clear clean cleanup drop purge reset flush prune truncate empty destroy uninstall nuke fresh rollback undo
 downgrade teardown recreate merge dedupe""".split())
 MIGRATING = set("migrate migration migrations upgrade init setup seed install".split())
@@ -42,47 +38,6 @@ def is_edit(event, loss):
     return sum(line in after for line in before) * 2 >= len(before)
 
 
-def overlap(one, other):
-    return any(a == b or consequences.inside(a, b) or consequences.inside(b, a) for a in one for b in other)
-
-
-def earlier(session, about):
-    """What happened with the same thing before: approved, declined, or how often it was blocked since the last message."""
-    results = {entry.get("tool_use_id") for entry in session.entries if entry["event"] in ("PostToolUse", "PostToolUseFailure")}
-    blocked, declined = 0, False
-    for entry in session.entries:
-        if memory.message(entry):
-            blocked, declined = 0, False
-        elif entry["event"] == "PreToolUse" and entry.get("about"):
-            ran = entry.get("tool_use_id") in results
-            if entry["decision"] == "ask" and ran and all(any(consequences.inside(new, old) for old in entry["about"]) for new in about):
-                return "approved"
-            if overlap(about, entry["about"]):
-                declined = declined or entry["decision"] == "ask" and not ran and not at_the_same_time(entry)
-                blocked += entry["decision"] == "deny"
-    return "declined" if declined else blocked
-
-
-def at_the_same_time(entry):
-    """Claude can start several actions at once. Then the user has had no chance to answer yet."""
-    return (memory.now() - memory.moment(entry)).total_seconds() < 2
-
-
-def decide(answer, session, about, what, safer):
-    """Ask or block. What says what would happen, as whole sentences."""
-    past = earlier(session, about)
-    if past == "approved":
-        return None
-    if past == "declined":
-        return Decision("deny", f"{what} The user was already asked about this and didn't agree, so don't look for another way to do it. Tell the user what is left to decide.", about)
-    if answer == "no" and past < TRIES:
-        return Decision("deny", f"{what} The user didn't ask for this. {safer} If it is really needed, explain why and let the user decide.", about)
-    if answer == "hidden" and past < TRIES:
-        return Decision("deny", f"{what} {safer}", about)
-    why = {"yes": "", "hidden": "Claude tried it several times without showing what it is. ", "unclear": "It isn't clear whether the user asked for this. ", "no": "The user didn't ask for this, and Claude tried it several times. "}[answer]
-    return Decision("ask", " ".join(part for part in (what, why.strip(), safer, YES) if part), about)
-
-
 def check_branches(event, session):
     found = branches.check(event)
     if found is None or found.action != "ask":
@@ -93,7 +48,7 @@ def check_branches(event, session):
 
 
 def branch_names(event):
-    listed = branches.git(str(project.root(event.get("cwd"))), "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads", "refs/remotes") or ""
+    listed = git(str(project.root(event.get("cwd"))), "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads", "refs/remotes") or ""
     return [name.removeprefix("origin/") for name in listed.splitlines()]
 
 
@@ -117,7 +72,7 @@ def sentence(result, action):
 def copied_first(result, copies):
     """Whether the same command makes a copy of all of it."""
     paths = [target.partition("::")[0] for target in result.targets]
-    return bool(copies) and all(any(path and consequences.inside(path, memory.key(source)) for source, _ in copies) for path in paths)
+    return bool(copies) and all(any(path and inside(path, memory.key(source)) for source, _ in copies) for path in paths)
 
 
 def check_files(event, session):
@@ -147,9 +102,4 @@ def check(event):
     if event.get("tool_name") not in ("Bash", "Write"):
         return None
     session = memory.load(event)
-    found = [decision for decision in (check_branches(event, session), *check_files(event, session)) if decision]
-    for action in ("deny", "ask"):
-        group = [decision for decision in found if decision.action == action]
-        if group:
-            return Decision(action, " ".join(decision.reason for decision in group), tuple(target for decision in group for target in decision.about))
-    return None
+    return strictest([check_branches(event, session), *check_files(event, session)])

@@ -10,10 +10,9 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-import project
-import session as memory
-from branches import git
-from request import plain
+from common import project, session as memory
+from common.git import git
+from common.request import plain
 
 LOCAL = re.compile(r"localhost|.*\.(?:localhost|local|internal|lan)|127\.[\d.]+|0\.0\.0\.0|\[?::1\]?|10\.[\d.]+|192\.168\.[\d.]+|172\.(?:1[6-9]|2\d|3[01])\.[\d.]+|host\.docker\.internal", re.IGNORECASE)
 # Where a project says which services it uses. Text, logs and web pages can be written by anybody, so they don't count
