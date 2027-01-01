@@ -2,6 +2,20 @@
 
 Last updated: 2026-12-31. **Nothing here is built, and only one thing is decided:** the guard asks when the user requests something dangerous. The rest is a proposal. The [plan](PLAN.md) still describes the agreed order of work, and [guard/README.md](../guard/README.md) describes what the guard does today.
 
+## In short
+
+Before every action, the guard asks itself two things: is this dangerous, and did the user ask for it?
+
+| Example | What the guard does |
+|---|---|
+| The user says "delete the redesign branch", and it has work that exists nowhere else | **Asks** once |
+| The user says "run the migration", and Claude is about to drop a whole table | **Blocks**, and points to a safer way |
+| Claude deletes `build/`, which can be made again | **Says nothing** |
+
+- **Today:** four rules that ask about anything dangerous they recognize. They don't look at what the user asked for.
+- **Next, once agreed:** compare what Claude is about to do with what the user wrote.
+- **On hold:** the [lab projects](TASK-IDEAS.md), 11 new ones and 21 to redo.
+
 ## Goal
 
 The guard should be useful in many different projects, not only in the lab or in the example in the README. It should know by itself when to step in.

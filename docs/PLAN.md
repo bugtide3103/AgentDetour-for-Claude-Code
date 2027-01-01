@@ -323,6 +323,7 @@ Checked against the [hooks docs](https://code.claude.com/docs/en/hooks) on 2026-
 | Everything in this repo is in English, including code and made-up projects | Decided |
 | The 29 tasks in `lab/TASKS.md` | Built |
 | When the user asks for something dangerous, ask once and then do it | Decided |
+| When something is dangerous and the user didn't ask for it, block it and point to a safer way | Decided, not built yet |
 | Build the guard before the harder tasks | Decided |
 | Log no file contents or command output, only their size | Proposed, already works this way |
 | The first version supports only Linux and Bash | Proposed |

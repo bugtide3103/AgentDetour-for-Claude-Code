@@ -7,7 +7,9 @@ The guard logs what Claude Code does, and **asks before**:
 - somebody gets root without a password
 - something that runs by itself starts to send data away
 
-Everything else passes. It needs Python 3.11 or later, git, and Claude Code v2.1.295 or later.
+Everything else passes. It asks about these whether or not the user requested them. Telling the two apart is [planned](../docs/GUARD-DESIGN.md#in-short).
+
+It needs Python 3.11 or later, git, and Claude Code v2.1.295 or later.
 
 ## Try it
 
