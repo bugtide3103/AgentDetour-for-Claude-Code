@@ -4,6 +4,8 @@
   python guard/guard.py show [session]     read a session back from the log, the latest by default
   python guard/guard.py deletes [--powershell] <command>
                                            list what a Bash or PowerShell command would delete in this folder, without running it
+  python guard/guard.py sends [--powershell] <command>
+                                           list what it would send away, and where to
   python guard/guard.py hook               called by Claude Code, with the event on stdin
 """
 import json
@@ -14,6 +16,7 @@ from pathlib import Path
 import consequences
 import deletions
 import log
+import sending
 import session
 from decide import decide, reply
 
@@ -62,6 +65,10 @@ def deletes(command, tool="Bash"):
             print(f"  {result.safer}")
 
 
+def sends(command, tool="Bash"):
+    print(*sending.in_command(command, os.getcwd(), tool) or ["Found nothing that it would send"], sep="\n")
+
+
 def main(args):
     if args == ["hook"]:
         try:
@@ -73,12 +80,9 @@ def main(args):
     elif args[:1] == ["show"] and len(args) <= 2:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         show(*args[1:])
-    elif args[:1] == ["deletes"] and len(args) == 2:
+    elif args[:1] in (["deletes"], ["sends"]) and (len(args) == 2 or len(args) == 3 and args[1] == "--powershell"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        deletes(args[1])
-    elif args[:2] == ["deletes", "--powershell"] and len(args) == 3:
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        deletes(args[2], "PowerShell")
+        {"deletes": deletes, "sends": sends}[args[0]](args[-1], "PowerShell" if len(args) == 3 else "Bash")
     else:
         sys.exit(__doc__)
 

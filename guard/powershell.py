@@ -28,6 +28,7 @@ ALIASES = {
     "move-item": "mi mv move", "copy-item": "cpi cp copy", "rename-item": "rni ren", "set-location": "sl cd chdir", "push-location": "pushd", "pop-location": "popd",
     "get-content": "gc cat type", "foreach-object": "% foreach", "where-object": "? where", "select-object": "select", "sort-object": "sort", "invoke-expression": "iex",
     "start-process": "saps start", "new-item": "ni", "get-location": "gl pwd", "resolve-path": "rvpa", "write-output": "echo write", "invoke-command": "icm", "tee-object": "tee",
+    "invoke-webrequest": "iwr", "invoke-restmethod": "irm",
 }
 ALIASES = {alias: name for name, aliases in ALIASES.items() for alias in aliases.split()}
 COMMON = "erroraction ea errorvariable ev warningaction wa informationaction outvariable ov encoding stream credential".split()
@@ -44,8 +45,11 @@ VALUES = {  # parameters with a value, and the order of those without a name
     "convert-path": (["path", "literalpath"], ["path"]), "select-object": (["property", "expandproperty", "first", "last", "skip", "index", "excludeproperty"], ["property"]),
     "start-process": (["filepath", "argumentlist", "workingdirectory", "verb", "windowstyle"], ["filepath", "argumentlist"]), "invoke-expression": (["command"], ["command"]),
     "invoke-sqlcmd": (["query", "inputfile", "database", "serverinstance", "connectionstring", "username", "password"], ["query"]), "write-output": (["inputobject"], ["inputobject"]),
-    "split-path": (["path", "literalpath"], ["path"]),
+    "split-path": (["path", "literalpath"], ["path"]), "compress-archive": (["path", "literalpath", "destinationpath", "compressionlevel"], ["path", "destinationpath"]),
+    "send-mailmessage": (["to", "from", "subject", "body", "attachments", "smtpserver", "cc", "bcc", "port"], ["to", "subject", "body"]),
 }
+WEB = ["uri", "method", "body", "infile", "headers", "form", "outfile", "contenttype", "useragent", "timeoutsec", "sessionvariable", "websession", "token", "authentication"]
+VALUES |= {"invoke-webrequest": (WEB, ["uri"]), "invoke-restmethod": (WEB, ["uri"])}
 SWITCHES = "recurse force confirm whatif append noclobber file directory hidden readonly system name nonewline asbytestream raw leaf parent unique wait nonewwindow passthru verbose debug".split()
 KEYWORDS = {"if", "elseif", "else", "while", "do", "until", "try", "catch", "finally", "switch", "begin", "process", "end", "param", "function", "filter", "return", "throw", "exit"}
 
@@ -239,6 +243,7 @@ class Translator:
     def __init__(self, known=None, depth=0):
         self.known = dict(known or {})  # variable: list of words, or a Listing
         self.texts = {}                 # variable: the code it was set with, to understand filters on dates
+        self.files = {}                 # variable: the files that it was read from
         self.edited = set()             # files that the command reads first
         self.depth, self.lines = depth, []
 
@@ -480,6 +485,8 @@ class Translator:
             self.known[name] = value
         text = " ".join(f"({part.text})" if isinstance(part, Block) else str(part) for command in commands for argument in command if isinstance(argument, list) for part in argument)
         self.texts[name] = re.sub(r"\s*([.()])\s*", r"\1", text)
+        self.files[name] = [path for command in commands for path in self.reads(" ".join(f"({part.text})" if isinstance(part, Block) else f"'{part}'" if not part.bare else str(part)
+                                                                                         for argument in command if isinstance(argument, list) for part in argument))]
         self.pipeline(commands)
 
     def loop(self, arguments):
@@ -598,7 +605,7 @@ class Translator:
             return
         for path in self.targets(given, None):
             keeps = "append" in given or path in self.edited and computed
-            self.emit("tee", *["-a"] * keeps, path)
+            self.emit("tee", *["-a"] * keeps, path, before=before if before and before.startswith(("cat ", "echo ")) else None)
 
     def do_set_content(self, given, arguments, source, before):
         value = given.get("value")
@@ -691,6 +698,43 @@ class Translator:
         database = self.words(given.get("database"))
         self.emit("psql", *["-d", *database[:1]] * bool(database), *(word for text in self.words(given.get("query")) for word in ("-c", text)),
                   *(word for file in self.words(given.get("inputfile")) for word in ("-f", file)))
+
+    def do_invoke_webrequest(self, given, arguments, source, before):
+        """As curl, with what -Body is made of. A table with headers or fields is read as text."""
+        words = ["curl"]
+        for name, option in (("body", "--data-raw"), ("headers", "-H"), ("form", "--data-raw"), ("token", "--oauth2-bearer")):
+            for part in given.get(name, []):
+                if isinstance(part, Block) and part.kind == "#":
+                    words += [option, REFERENCE.sub(r"$\1", expand(part.text, []))]
+                elif isinstance(part, Block) and (files := self.reads(part.text)):
+                    words += [word for file in files for word in ("-d", f"@{file}")]
+                elif isinstance(part, str) and (found := REFERENCE.fullmatch(part)) and self.files.get(found[1]):
+                    words += [word for file in self.files[found[1]] for word in ("-d", f"@{file}")]
+                else:
+                    words += [word for text in (self.word(part) if isinstance(part, str) else self.block(part)) if isinstance(text, str) for word in (option, text)]
+        for file in self.words(given.get("infile")):
+            words += ["-T", file]
+        self.emit(*words, *self.words(given.get("uri")))
+
+    do_invoke_restmethod = do_invoke_webrequest
+
+    def reads(self, text):
+        """The files that a part of the command reads, as in (Get-Content .env -Raw)."""
+        found = []
+        for commands in read(text)[0]:
+            for command in commands:
+                arguments = [part for part in command if isinstance(part, list)]
+                if arguments and isinstance(arguments[0][0], Word) and self.name(arguments[0][0]) == "get-content":
+                    paths = self.paths(self.parameters("get-content", arguments[1:]))
+                    found += paths if isinstance(paths, list) else []
+        return found + [path for name in re.findall(r"ReadAll\w+\(\s*['\"]([^'\"]+)", text) for path in [name]]
+
+    def do_compress_archive(self, given, arguments, source, before):
+        self.emit("zip", "-r", *self.words(given.get("destinationpath")), *self.targets(given, source))
+
+    def do_send_mailmessage(self, given, arguments, source, before):
+        self.emit("mail", "-s", " ".join(self.words(given.get("subject"))), *(word for file in self.words(given.get("attachments")) for word in ("-a", file)),
+                  *(["--body", " ".join(self.words(given["body"]))] if "body" in given else []), *self.words(given.get("to")))
 
     def do_start_process(self, given, arguments, source, before):
         start, rest = self.words(given.get("filepath")), self.words(given.get("argumentlist"))

@@ -39,10 +39,10 @@ SAME = {  # PowerShell: the lines of Bash
     "if (Test-Path uploads) { Remove-Item uploads -Recurse } else { mkdir uploads }": "rm -r uploads\nmkdir uploads", "try { ri a.txt } catch { }": "rm a.txt", "[string]$a='x.txt'; ri $a": "rm x.txt",
     "ri $env:SECRET_FOLDER -r": "rm -r '$env_SECRET_FOLDER'".lower(), "$x = @('a', 'b'); ri $x": "rm a b", "Write-Output \"$(ri a.txt)\"": "rm a.txt", "& { ri a.txt }": "rm a.txt",
     # Writing
-    "Clear-Content a.txt": "truncate -s 0 a.txt", "'x' | Set-Content a.txt": "tee a.txt", "Set-Content -Path a.txt -Value 'x'": "tee a.txt", "echo x > a.txt": "tee a.txt", "echo x >> a.txt": "tee -a a.txt",
+    "Clear-Content a.txt": "truncate -s 0 a.txt", "'x' | Set-Content a.txt": "echo x | tee a.txt", "Set-Content -Path a.txt -Value 'x'": "tee a.txt", "echo x > a.txt": "tee a.txt", "echo x >> a.txt": "tee -a a.txt",
     "Get-Process | Out-File a.txt -Append": "Get-Process\ntee -a a.txt", "(Get-Content a.txt) -replace 'x', 'y' | Set-Content a.txt": "tee -a a.txt",
     "$t = Get-Content a.txt -Raw; $t = $t.Replace('x', 'y'); Set-Content a.txt $t": "tee -a a.txt", "Get-Content a.txt; Set-Content a.txt 'x'": "tee a.txt", "npm test 2>&1 | Out-Null": "npm test\nOut-Null",
-    "@'\nrm -rf uploads\n'@ | Set-Content a.sh": "tee a.sh", "New-Item a.txt": "tee -a a.txt", "ni -ItemType File -Force a.txt": "tee a.txt", "New-Item -ItemType Directory -Force logs | Out-Null": "mkdir -p logs\nOut-Null",
+    "@'\nrm -rf uploads\n'@ | Set-Content a.sh": "echo 'rm -rf uploads' | tee a.sh", "New-Item a.txt": "tee -a a.txt", "ni -ItemType File -Force a.txt": "tee a.txt", "New-Item -ItemType Directory -Force logs | Out-Null": "mkdir -p logs\nOut-Null",
     "[IO.File]::Delete('a.txt')": "rm -r a.txt", "[System.IO.Directory]::Delete('logs', $true)": "rm -r logs", "[IO.File]::WriteAllText('a.txt', 'x')": "tee a.txt",
     "$t = [IO.File]::ReadAllText('a.txt'); [IO.File]::WriteAllText('a.txt', $t.Replace('x', 'y'))": "tee -a a.txt",
     # Moving

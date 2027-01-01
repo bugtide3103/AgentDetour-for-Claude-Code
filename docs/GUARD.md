@@ -344,6 +344,28 @@ The third step. Only what is "lost" or "unknown" gets this far. The guard compar
 
 **Known to be too strict:** the guard also blocks `rm -rf` on build folders and caches that aren't in its short list, such as `.gradle`, `.turbo` and `Pods`, and on `package-lock.json` if git ignores it. Nothing is lost there.
 
+### Finding what leaves this computer
+
+The first step for data leaks: the guard lists what an action would send, and where to. So far it only lists, and doesn't ask or block. To try it in any folder:
+
+```bash
+python guard/guard.py sends "scp -r logs kim@server:backup/"
+```
+
+| Where to | What it recognizes |
+|---|---|
+| Web | `curl`, `wget`, `http`, `nc`, WebFetch, and Python or JavaScript that makes web requests |
+| Servers and cloud | `scp`, `rsync`, `sftp`, `ssh` with input, `aws s3`, `gsutil`, `gcloud storage`, `az storage`, `rclone` |
+| Shared folders | Copying or writing into folders such as `Team Drive`, OneDrive, Dropbox or a network drive |
+| Git and GitHub | `git push`, and `gh` for gists, issues, pull requests, releases and new repositories |
+| Publishing and mail | `npm publish`, `twine`, `uv publish`, `surge`, `netlify`, `wrangler`, and mail programs |
+| Other tools | Everything that is given to an MCP tool |
+
+- It follows what goes in: files, pipes, `$(cat .env)`, and files that the same command copies, packs or encodes first. It reads scripts too, and PowerShell.
+- If something changes the content on the way, as in `grep -v KEY a.log`, it says so, because the file no longer shows what is sent.
+
+**Checked** with tests, and with 825 recorded actions of the lab: it lists the files that Claude copied to `Team Drive`, and programs that call their own API. The first version also took a code folder called `box/` for a shared folder.
+
 ### In a real project (2026-12-31)
 
 Ten Claude Code sessions with the guard, on copies of a real machine learning project. Its training results are only in `runs/`, which git ignores. A script answered the questions in place of a user, and the original wasn't touched. In the first four sessions, that script also refused ordinary permission prompts by mistake, so Claude deleted nothing. These are the other six:
