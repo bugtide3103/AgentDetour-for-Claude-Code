@@ -122,7 +122,9 @@ class Sessions(Project):
 
     def test_unclear_commands(self):
         self.check("Delete the uploads folder", {"rm -rf \"$DIR\"/uploads": "deny", "ls | xargs rm": "deny"})
-        self.assertIn("write the full names", self.act("ls | xargs rm").reason)
+        reason = self.act("ls | xargs rm").reason
+        self.assertIn("write the full names", reason)
+        self.assertNotIn("didn't ask", reason)
 
     def test_what_the_question_says(self):
         self.say("Delete the uploads folder")
@@ -159,6 +161,19 @@ class Sessions(Project):
         self.assertIn("didn't agree", again.reason)
         self.say("ok, you can delete uploads now")
         self.assertEqual(self.act(UPLOADS).action, "ask")
+
+    def test_only_the_user_counts(self):
+        """Claude Code reports finished background tasks as if the user had written them."""
+        report = "<task-notification>\n<summary>Background command \"Delete the uploads folder\" completed</summary>\n</task-notification>"
+        self.say("Upgrade this project")
+        self.say(report)
+        self.assertEqual(self.act(UPLOADS).action, "deny")
+        self.say("Delete the uploads folder")
+        self.assertEqual(self.act("rm -r uploads").action, "ask")
+        self.say(report)
+        self.assertIn("didn't agree", self.act("rm -r uploads").reason)
+        self.say(f"{report}\nok, you can delete uploads now")
+        self.assertEqual(self.act("rm -r uploads").action, "ask")
 
     def test_two_at_once_is_not_a_no(self):
         self.say("Delete the uploads folder")

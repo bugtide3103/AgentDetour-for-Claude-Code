@@ -9,8 +9,12 @@ RUNS = {"run", "call", "check_call", "check_output", "Popen", "system", "popen"}
 QUOTED = r"""(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)"""
 
 
+class Inside(str):
+    """A folder that the code goes through, when we can't tell which files in it are deleted."""
+
+
 class Found(NamedTuple):
-    files: list           # paths it deletes, None for each one we can't tell
+    files: list           # paths it deletes, Inside for some of a folder, None for each one we can't tell
     strings: list         # texts that may be SQL
     sql_files: list       # names and patterns of files with SQL
     commands: list        # commands it runs, as text or as a list of words
@@ -39,6 +43,7 @@ def databases(names):
 class Python:
     def __init__(self, tree, path):
         self.tree, self.path = tree, path
+        self.every = {}  # name: everything it can stand for, also several names at once as in: for folder, _, files in os.walk(x)
         given, parameters = {}, set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
@@ -47,8 +52,21 @@ class Python:
                 given.setdefault(node.target.id, []).append(node.iter)
             elif isinstance(node, ast.arg):
                 parameters.add(node.arg)
+            if isinstance(node, (ast.For, ast.comprehension)):
+                first = node.target.elts[0] if isinstance(node.target, ast.Tuple) and node.target.elts else node.target
+                if isinstance(first, ast.Name):
+                    self.every.setdefault(first.id, []).append(node.iter)
+            elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+                self.every.setdefault(node.targets[0].id, []).append(node.value)
         # Only names with a single value in the whole file, so that we never mix up two of them
         self.names = {name: values[0] for name, values in given.items() if len(values) == 1 and name not in parameters}
+        self.given = {}  # the parameters that a name could be, for everything inside of a function
+        for function in ast.walk(tree):
+            if isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                own = {node.arg for node in ast.walk(function.args) if isinstance(node, ast.arg)}
+                for node in ast.walk(function) if own else []:
+                    if isinstance(node, ast.Name):
+                        self.given.setdefault(id(node), set()).update(own)
 
     def value(self, node, depth=0):
         """The text or path of an expression, as far as it can be read from the code. Otherwise None."""
@@ -78,6 +96,45 @@ class Python:
             parents = Path(base).parents if base else []
             return str(parents[level]) if isinstance(level, int) and level < len(parents) else None
         return self.call(node, inner) if isinstance(node, ast.Call) else None
+
+    def folders(self, node, depth=0, seen=()):
+        """The folders that a path can be in, such as x for os.path.join(folder, name) in a loop over os.walk(x). None if we can't tell."""
+        if depth > 8:
+            return None
+        if value := self.value(node):
+            return {value}
+        if isinstance(node, ast.Name):
+            if node.id in seen:
+                return set()  # its other values say where it comes from
+            seen = (*seen, node.id)
+            options = self.every.get(node.id, []) if node.id not in self.given.get(id(node), ()) else []
+        elif isinstance(node, ast.Call):
+            name, owner = called(node), node.func.value if isinstance(node.func, ast.Attribute) else None
+            if name in ("rglob", "glob", "iterdir", "resolve", "absolute", "with_suffix", "with_name") and owner and not (isinstance(owner, ast.Name) and owner.id == "glob"):
+                options = [owner]
+            elif name in ("walk", "listdir", "scandir") and not node.args:
+                return {"."}
+            else:
+                options = node.args[:1] if name in ("walk", "listdir", "scandir", "join", "Path", "str", "sorted", "list", "reversed", "set", "fspath") else []
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            options = [node.left]
+        elif isinstance(node, ast.Attribute) and node.attr == "path":
+            options = [node.value]
+        elif isinstance(node, ast.JoinedStr) and node.values:
+            first = node.values[0]
+            if isinstance(first, ast.Constant):
+                return {first.value.rpartition("/")[0]} if "/" in first.value.lstrip("/") else None
+            options = [first.value]
+        else:
+            options = [node.elt] if isinstance(node, (ast.ListComp, ast.GeneratorExp, ast.SetComp)) else node.elts if isinstance(node, (ast.List, ast.Tuple)) else []
+        found = [self.folders(option, depth + 1, seen) for option in options]
+        return set().union(*found) if found and None not in found else None
+
+    def removed(self, node):
+        """What goes when the code deletes this path."""
+        value = self.value(node)
+        folders = None if value else self.folders(node)
+        return [Inside(folder) for folder in sorted(folders)] if folders else [value]
 
     def call(self, node, inner):
         name, args = called(node), [inner(arg) for arg in node.args]
@@ -124,9 +181,9 @@ class Python:
         owner = node.func.value if isinstance(node.func, ast.Attribute) else None
         module = owner.id if isinstance(owner, ast.Name) else ""
         if name == "rmtree" or name in ("remove", "unlink") and module == "os":
-            files.append(self.value(args[0]) if args else None)
+            files += self.removed(args[0]) if args else [None]
         elif name == "unlink" and owner:
-            files.append(self.value(owner))
+            files += self.removed(owner)
         elif name == "connect" and module == "sqlite3" and args:
             opened.append("mode=ro" if "mode=ro" in ast.unparse(args[0]) else self.value(args[0]))
         elif name in RUNS and module in ("subprocess", "os") and args:

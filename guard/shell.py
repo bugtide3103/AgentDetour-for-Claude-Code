@@ -296,6 +296,6 @@ def writes(text):
         name, rest = program(words[0]), words[1:]
         if name in {"tee", "crontab", "visudo", "install", "cp", "mv", "dd", "sponge", "patch"} or name in {"sed", "perl"} and any(re.match(r"-\w*i|--in-place", w) for w in rest):
             return True
-        if re.fullmatch(r"(python|node|ruby)[\d.]*", name) and (not rest or rest[0] in {"-c", "-e", "-"}) and re.search(r"write|open\(|appendFile", text):
+        if re.fullmatch(r"(python|node|ruby)[\d.]*", name) and (not rest or {"-c", "-e", "-"} & set(rest)) and re.search(r"write|open\(|appendFile", text):
             return True
     return False

@@ -161,6 +161,13 @@ class Git(Project):
         self.assertNotIn("uploads", str(self.look("git clean -fd")[0]))
         self.assertIn("uploads", str(self.look("git clean -fdx -- uploads")[0]))
 
+    def test_names_only_what_is_lost(self):
+        result, = self.look("git clean -fdX -- uploads build node_modules")
+        self.assertIn("uploads (2 files", result.what)
+        self.assertNotIn("build", result.what)
+        self.assertNotIn("stash", result.safer)  # it leaves out what git ignores
+        self.assertIn("stash -u", self.look("git clean -fd")[0].safer)
+
     def test_stash(self):
         self.check("lost", ["git stash drop", "git stash clear"])
         self.check("safe", ["git stash drop stash@{4}"])

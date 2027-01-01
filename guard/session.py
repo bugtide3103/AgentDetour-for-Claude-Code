@@ -5,6 +5,7 @@ the files that Claude is about to make, or to change while git still has them. A
 them was written. If that time is different later, somebody or something else changed the file too.
 """
 import os
+import re
 from datetime import datetime, timezone
 from typing import NamedTuple
 
@@ -39,6 +40,13 @@ def now():
     return datetime.now(timezone.utc)
 
 
+def message(entry):
+    """What the user wrote, or nothing. Claude Code also reports finished background tasks this way, and those say nothing about what the user wants."""
+    if entry["event"] != "UserPromptSubmit":
+        return ""
+    return re.sub(r"(?s)<(task-notification|system-reminder)>.*?(</\1>|$)|^\s*\[SYSTEM NOTIFICATION.*", "", entry.get("prompt") or "").strip()
+
+
 def load(event):
     entries = log.entries(event.get("session_id"))
     done = {entry.get("tool_use_id") for entry in entries if entry["event"] == "PostToolUse"}
@@ -47,7 +55,7 @@ def load(event):
         own.update({key(path): time for path, time in entry.get("left", {}).items()})
         if entry["event"] == "PreToolUse" and entry.get("tool_use_id") in done:
             copies += [tuple(pair) for pair in entry.get("copies", [])]
-    return Session(entries, [entry["prompt"] for entry in entries if entry["event"] == "UserPromptSubmit"], own, copies)
+    return Session(entries, [text for entry in entries if (text := message(entry))], own, copies)
 
 
 def is_own(session, path):

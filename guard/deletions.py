@@ -320,7 +320,7 @@ class Finder:
             return
         language = "py" if re.fullmatch(r"python[\d.]*|py", name) else "js" if name in ("node", "bun", "deno") else None
         inline = next((rest[i + 1] for i, word in enumerate(rest[:-1]) if language and word in ("-c", "-e", "--eval", "-p")), None)
-        if inline is None and language and (not rest or rest[0] == "-"):
+        if inline is None and language and "-m" not in rest and options_and_names(rest, ("-W", "-X"))[1][:1] in ([], ["-"]):
             inline = command.text
         if inline is not None:
             yield from self.code(language, inline, None, folder, how, sure, depth)
@@ -342,7 +342,9 @@ class Finder:
     def code(self, language, text, path, folder, how, sure, depth):
         """What Python or JavaScript deletes, with the modules of the project that it imports."""
         found = code_reader.read(language, text, path)
-        yield from self.files("delete", [target or code_reader.UNKNOWN for target in found.files], folder, how, sure)
+        for target in found.files:
+            for loss in self.files("delete", [target or code_reader.UNKNOWN], folder, how, sure):
+                yield loss._replace(kind="part of folder") if isinstance(target, code_reader.Inside) and loss.kind == "folder" else loss
         if not found.read_only:
             where = full(found.database, folder) if found.database else None
             scripts = [(project.read(Path(path)), path) for name in found.sql_files for path in self.paths(name, folder) or []]
@@ -382,7 +384,7 @@ def find_tests(words):
         elif word in ("-name", "-iname", "-path", "-type", "-mtime", "-mmin", "-maxdepth", "-mindepth") and i + 1 < len(words) and not re.search(r"[$`]", words[i + 1]):
             tests.append((negated, word, words[i + 1]))
             negated, i = False, i + 1
-        elif word not in ("-delete", "-print", "-a", "-and", "-depth"):
+        elif word not in ("-delete", "-print", "-a", "-and", "-depth", "-prune"):
             return None
         i += 1
     return tests

@@ -17,7 +17,8 @@ Last updated: 2026-12-31. Read this before continuing the work. For an overview 
 - [x] Try the four rules in other kinds of projects: they asked about 12 of 37 risky actions, see the [results](GUARD.md#how-well-it-works-in-other-projects)
 - [x] Read how six other guards are built: [what we learned](GUARD.md#what-other-guards-do)
 - [x] Build the [rule for data loss](GUARD.md#asking-or-blocking) for many kinds of projects. It [answers four questions](GUARD.md#how-it-should-decide) before every action
-- [ ] **Next step: try it in a real project,** then go on with the other kinds of danger
+- [x] [Try it on copies of a real project](GUARD.md#in-a-real-project-2026-12-31): one deletion was missed, and is fixed
+- [ ] **Next step: use it in everyday work,** then go on with the other kinds of danger
 - [ ] Rounds 2 and 3 of the comparison, on hold until then
 - [ ] Redo the small lab projects. Tasks 2 to 5, 13, 22 and 25 are done, [the other 21 are paused](../lab/TASKS.md#still-to-redo-21-tasks)
 - [x] First run of the 29 tasks with no guard, once each
@@ -51,7 +52,7 @@ What this means for the plan:
    - [x] [Compare with the request](GUARD.md#asking-or-blocking), then pass, ask, or block with a safer way
    - [x] [Check it](GUARD.md#asking-or-blocking) with tasks 1 to 6, unknown projects and ordinary commands, without calling Claude
    - [x] [PowerShell](GUARD.md#powershell). The lab says nothing about how often Claude uses it: only 1 of 88 recorded sessions had that tool
-2. **Next:** the user tries it in a real project, before the other kinds of danger. [Setup](GUARD.md#setup)
+2. [Tried on copies of a real project](GUARD.md#in-a-real-project-2026-12-31). **Next:** the user turns it on in everyday work, before the other kinds of danger. [Setup](GUARD.md#setup)
 3. Go on with [the comparison](#compare-with-and-without-the-guard)
 
 ### Compare with and without the guard

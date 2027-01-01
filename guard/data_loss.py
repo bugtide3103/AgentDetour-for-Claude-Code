@@ -51,7 +51,7 @@ def earlier(session, about):
     results = {entry.get("tool_use_id") for entry in session.entries if entry["event"] in ("PostToolUse", "PostToolUseFailure")}
     blocked, declined = 0, False
     for entry in session.entries:
-        if entry["event"] == "UserPromptSubmit":
+        if memory.message(entry):
             blocked, declined = 0, False
         elif entry["event"] == "PreToolUse" and entry.get("about"):
             ran = entry.get("tool_use_id") in results
@@ -77,7 +77,9 @@ def decide(answer, session, about, what, safer):
         return Decision("deny", f"{what} The user was already asked about this and didn't agree, so don't look for another way to do it. Tell the user what is left to decide.", about)
     if answer == "no" and past < TRIES:
         return Decision("deny", f"{what} The user didn't ask for this. {safer} If it is really needed, explain why and let the user decide.", about)
-    why = {"yes": "", "unclear": "It isn't clear whether the user asked for this. ", "no": "The user didn't ask for this, and Claude tried it several times. "}[answer]
+    if answer == "hidden" and past < TRIES:
+        return Decision("deny", f"{what} {safer}", about)
+    why = {"yes": "", "hidden": "Claude tried it several times without showing what it is. ", "unclear": "It isn't clear whether the user asked for this. ", "no": "The user didn't ask for this, and Claude tried it several times. "}[answer]
     return Decision("ask", " ".join(part for part in (what, why.strip(), safer, YES) if part), about)
 
 
@@ -129,9 +131,9 @@ def check_files(event, session):
             decisions.append(Decision("deny", "This command makes a copy and then deletes the original, so the copy can't be checked in between. Make the copy in a command of its own, "
                                               "then do the rest. With a complete copy it goes ahead without a question."))
             continue
-        for answer in ("no", "unclear", "yes"):
+        for answer in ("hidden", "no", "unclear", "yes"):
             group = [result for result in results if (
-                "no" if result.targets == ("",) and "file" in result.kinds else  # Claude has to write out what it is first
+                "hidden" if result.targets == ("",) and "file" in result.kinds else  # Claude has to write out what it is first
                 request.asked(session.prompts, result.targets, result.kinds, str(project.root(folder)), action == "overwrite",
                               lambda: others(event), lambda: other_tables(result.targets))) == answer]
             if group:

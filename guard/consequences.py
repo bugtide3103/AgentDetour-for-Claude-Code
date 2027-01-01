@@ -157,6 +157,11 @@ class Look:
             for file in databases:
                 yield self.whole_database(file, ("database", *kinds))
             return
+        wanted = {key(path): path for path in paths}  # name only those that lose something, not the ones that are safe
+        above = {next((key(folder) for folder in (file, *Path(file).parents) if key(folder) in wanted), None) for file in lost}
+        if not full and above and None not in above:
+            paths = [path for path in paths if key(path) in above]
+            name = self.names(paths)
         bytes_lost = sum(os.path.getsize(file) for file in lost if os.path.exists(file))
         newest = max((os.path.getmtime(file) for file in lost if os.path.exists(file)), default=0)
         amount = f"{upto}{'more than ' if full else ''}{count(len(lost), 'file')}, {size(bytes_lost)}"
@@ -297,7 +302,7 @@ class Look:
             return Consequence("safe", loss.target, "there are none", (loss.target,), ("untracked",))
         results = list(self.files("delete", None, [loss._replace(kind="folder" if os.path.isdir(path) else "file", target=os.path.normpath(path)) for path in paths]))
         worst = next((result for result in results if result.state != "safe"), results[0])
-        return worst._replace(kinds=("untracked",), safer="Run `git stash -u` instead. It keeps the files." if "-x" not in "".join(loss.detail) else "Copy them to another folder first.")
+        return worst._replace(kinds=("untracked",), safer="Run `git stash -u` instead. It keeps the files." if "-x" not in "".join(loss.detail).lower() else "Copy them to another folder first.")
 
     def stash(self, loss):
         listed = self.git(loss.where, "stash", "list", "--format=%gd %H")

@@ -62,7 +62,7 @@ class Deletions(unittest.TestCase):
             "npx -y rimraf@5 uploads": ["folder uploads"],
             "find . -name '*.log' -delete": ["file logs/app-1.log", "file logs/app-2.log", "file logs/pay-1.log"],
             "find . ! -name 'a*' -name '*.jpg' -type f -delete": ["file uploads/b.jpg", "file uploads/old/c.jpg"],
-            "find logs -delete": ["folder logs"], "find logs -size +1M -delete": ["part of folder logs"],
+            "find logs -delete": ["folder logs"], "find . -type d -path '*/old' -prune -exec rm -r {} +": ["folder uploads/old"], "find logs -size +1M -delete": ["part of folder logs"],
             "find logs uploads -type f -exec rm {} +": [f"file logs/{name}.log" for name in ("app-1", "app-2", "pay-1")] + [f"file uploads/{name}.jpg" for name in ("a", "b", "old/c")],
             "mv uploads gone && rm -rf gone": ["folder uploads"],
         })
@@ -128,6 +128,20 @@ class Deletions(unittest.TestCase):
             "python -c \"import subprocess; subprocess.run(['rm', '-rf', 'uploads'])\"": ["folder uploads"],
             "python -c \"import sqlite3; sqlite3.connect('file:data/shop.db?mode=ro', uri=True).execute('DELETE FROM orders')\"": [],
         })
+
+    def test_loops_in_python(self):
+        """Which files go depends on the code, but the folder shows."""
+        part = ["part of folder logs"]
+        for code, expected in {
+            "import os\nfor d, _, names in os.walk('logs'):\n    for n in names:\n        p = os.path.join(d, n)\n        if n[0] == 'a': os.remove(p)": part,
+            "import os\nh = lambda p: open(p).read()\nfor d, _, names in os.walk('logs'):\n    for n in names:\n        p = os.path.join(d, n)\n        if h(p): os.remove(p)": part,
+            "import os\nfor n in os.listdir('logs'): os.remove(f'logs/{n}')": part, "import os\nfor e in os.scandir('logs'): os.unlink(e.path)": part,
+            "from pathlib import Path\nold = [p for p in Path('logs').rglob('*') if p.stat().st_size]\nfor p in old: p.unlink()": part,
+            "import os, sys\nfor n in sys.argv: os.remove(n)": ["file None"], "import os\ndef clean(p): os.remove(p)\np = 'logs/app-1.log'": ["file None"],
+        }.items():
+            for start in ("python -", "python -I -", "timeout 50 python3 -X utf8 -I -"):
+                with self.subTest(f"{start}: {code}"):
+                    self.assertEqual(sorted(set(self.short(in_command(f"{start} <<'E'\n{code}\nE\n", str(self.root))))), expected)
 
     def test_harmless(self):
         self.check(dict.fromkeys([
