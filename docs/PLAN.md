@@ -260,6 +260,8 @@ Step 4 matters most. Blocking and data tracking have been done before, so step 3
 | When something is dangerous and the user didn't ask for it, block it and point to a safer way | Decided, not built yet |
 | To tell whether the user asked for something, use code first and an LLM only when that's unclear | Decided, not built yet |
 | The guard answers the same four questions in every project | Decided, not built yet |
+| When a request is vague but the action could be part of it, ask. When it has nothing to do with the request, block | Decided, not built yet |
+| After a block, Claude tries another way. After 2 failed tries, or when there is no safer way, ask the user | Decided, not built yet |
 | Start with data loss in files, git and databases | Proposed |
 | Build the guard before the harder tasks | Decided |
 | Log no file contents or command output, only their size | Proposed, already works this way |

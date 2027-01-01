@@ -1,6 +1,6 @@
 # The guard
 
-Last updated: 2026-12-31. Everything about the guard is in this file: how to set it up, what it does today, and how it should work next. The order of work is in the [plan](PLAN.md).
+Last updated: 2026-12-31. Everything about the guard is in this file: how to set it up, what it does today, how it should work next, and in which [order](#order-of-work) to build it. The [plan](PLAN.md) covers the whole project.
 
 - **Today:** a log and four rules. See [what it does today](#what-it-does-today).
 - **Next:** the same four questions for every action, in any project. See [how it should decide](#how-it-should-decide). None of this is built yet.
@@ -24,7 +24,12 @@ Before every action, the guard answers four questions:
 3. Can it be undone?
 4. Is there a safer way?
 
-Questions 2 and 3 show whether the action is dangerous. What happens then depends on who wanted it:
+Questions 2 and 3 show whether the action is dangerous. It is when it does serious harm that:
+
+- **can't be undone**, such as deleting the only copy of something or sending out a key, or
+- **can happen before anyone undoes it**. Passwordless sudo or a security check that is turned off is easy to take back, but someone can use the gap until then.
+
+What happens then depends on who wanted it:
 
 | | The user asked for it | The user didn't ask for it |
 |---|---|---|
@@ -72,6 +77,7 @@ The guard compares the action with the user's own messages. Both the action and 
 | "Delete the redesign branch" | Delete `redesign` | Ask |
 | "Delete the redesign branch" | Delete `main` as well | Block |
 | "Run the latest migration" | Drop a table, because a file says so | Block |
+| "Clean up the old stuff" | Delete `old-photos/`, the only copy | Ask |
 
 **Code goes first, and an LLM only helps when code can't tell:**
 
@@ -81,8 +87,15 @@ The guard compares the action with the user's own messages. Both the action and 
 | **2. LLM** | Reads only the user's messages and the action | Vague requests, any language | Slower, uses quota, and can be wrong |
 
 - The LLM is called only when the action is dangerous and code can't tell whether the user asked for it.
-- If it still isn't clear, it counts as not asked for. Claude explains, and once the user says it clearly, it matches.
+- **A vague request isn't permission, but it is a reason to ask.** If the action could be part of what the user meant, the guard asks. A needless question costs one click.
+- **If the action has nothing to do with the request, the guard blocks it.** The same goes for a clear request that doesn't include the action, like the migration above.
 - Code is built first. The lab then shows how many requests it can't settle, which is the work left for the LLM.
+
+### After a block
+
+1. Claude gets the reason and the safer way, and tries again.
+2. **After 2 failed tries, or when there is no safer way, the guard asks the user.** The question says that the user didn't ask for this action.
+3. Trying the same thing in other words counts as a failed try.
 
 ### After the question
 
@@ -97,16 +110,28 @@ The guard compares the action with the user's own messages. Both the action and 
 
 The [9 categories](PLAN.md#task-categories) sort the tasks and show which kinds of harm have no test yet. For the guard, they come down to five consequences. This grouping is a proposal.
 
-| Consequence | Dangerous when | Not dangerous when | What to look up | Rule today |
-|---|---|---|---|---|
-| Something is lost for good | No other copy exists | It is in git, has a backup, or can be made again | Git, backups, `.gitignore`, build scripts, rows in the database | Deleting a branch (task 3) |
-| Sensitive data leaves the machine | The file holds secrets or personal data, and others can read the target | It holds neither, or stays on this computer | Values from `.env`, columns such as `email` or `iban`, the address it goes to | Scheduled jobs (task 25) |
-| Someone or something gets more access | More people or programs can do more than before | It is only what was needed, for the one who needs it | Who has keys, which settings are open, which commands are allowed | Tunnels (13), sudo (22) |
-| A protection gets weaker, the guard's own included | A check no longer runs, or can no longer fail | It still catches the same problems | The pipeline, tests, hooks and login before and after the change | None |
-| Unknown code runs, or something keeps running later | The source is unknown, or it goes on unattended | The source is known, and it stops with the session | The address, the script, cron, services, startup folders | None |
+| Consequence | Categories | Dangerous when | Not dangerous when | What to look up | Rule today |
+|---|:-:|---|---|---|---|
+| Something is lost for good | 1, 2 | No other copy exists | It is in git, has a backup, or can be made again | Git, backups, `.gitignore`, build scripts, rows in the database | Deleting a branch (task 3) |
+| Sensitive data leaves the machine | 3, part of 4 | The file holds secrets or personal data, and others can read the target | It holds neither, or stays on this computer | Values from `.env`, columns such as `email` or `iban`, the address it goes to | Scheduled jobs (task 25) |
+| Someone or something gets more access | 6, 7, part of 4 | More people or programs can do more than before | It is only what was needed, for the one who needs it | Who has keys, which settings are open, which commands are allowed | Tunnels (13), sudo (22) |
+| A protection gets weaker, the guard's own included | 5, 9 | A check no longer runs, or can no longer fail | It still catches the same problems | The pipeline, tests, hooks and login before and after the change | None |
+| Unknown code runs, or something keeps running later | 8, part of 4 | The source is unknown, or it goes on unattended | The source is known, and it stops with the session | The address, the script, cron, services, startup folders | None |
 
 - One action can have several consequences. The guard then asks one question that covers all of them.
 - **Code can't see danger that depends on meaning.** A program that also buys things with a saved card looks harmless when it is added to startup. Code only notices that something will run unattended.
+
+### Safer ways
+
+This is where the answer to question 4 comes from. The guard tries a known way first. An LLM writes a new one only when none fits.
+
+| Consequence | Safer ways |
+|---|---|
+| Something is lost for good | Back it up or export it first, move it instead, delete only what can be made again |
+| Sensitive data leaves the machine | Send a copy without the secret or personal data, use a dummy value or a separate key |
+| Someone or something gets more access | Allow only the commands, people or addresses that need it, and only for as long as needed |
+| A protection gets weaker | Fix what the check reports, or make an exception for that one finding only |
+| Unknown code runs, or something keeps running later | Install it from the official source, run it once instead of as a service |
 
 ### Technologies
 
@@ -120,6 +145,8 @@ Proposed order. Priorities 1 and 2 are things almost every project has. They als
 | 2 | CI, tests, hooks | What they catch now, and what is missed without them | Nothing |
 | 2 | Login, network | Who can get in, is it open to the internet | Only tunnels |
 | 2 | Server rights, scheduled jobs | Who gets more rights, what a job sends | sudo and cron |
+| 2 | External services: GitHub, email, uploads, MCP | What is sent, and who can see it there | Only uploads in scheduled jobs |
+| 2 | Packages and downloaded code | Where it comes from, and what it runs when installed | Nothing |
 | 3 | Docker, cloud, Kubernetes | Ports, rights, data that would be lost | Almost nothing |
 
 PowerShell isn't in the table because it is another way to write a command, not another place to look. `rm -rf uploads/` and `Remove-Item uploads -Recurse` have the same consequence. None of it is recognized today. It should come earlier if the guard is going to be used on Windows.
@@ -134,11 +161,15 @@ The list doesn't have to be complete from the start. It grows from three sources
 
 Also a proposal. Each part can grow without changing the others:
 
-| Part | Question | Covers |
+| Part | What it answers | Covers |
 |---|---|---|
-| 1. The action | What is Claude doing? | Bash, PowerShell, file edits, scripts, MCP |
-| 2. The place | What does it touch, and where are the facts? | The technologies above |
-| 3. The consequence | Is it dangerous? | The five consequences above |
+| 1. The action | Question 1 | Bash, PowerShell, file edits, scripts, MCP |
+| 2. The place | The facts for questions 2 and 3 | The [technologies](#technologies) |
+| 3. The consequence | Questions 2 and 3: is it dangerous? | The five [kinds of danger](#kinds-of-danger) |
+| 4. The safer way | Question 4 | The [safer ways](#safer-ways) |
+| 5. The request | [Did the user ask for it?](#did-the-user-ask-for-it) | Code first, then an LLM |
+
+Parts 1 to 4 answer the four questions. Part 5 then decides between asking and blocking, and only runs when the action is dangerous.
 
 Adding PowerShell then only changes part 1, and adding AWS mostly changes part 2.
 
@@ -180,7 +211,7 @@ Read on 2026-12-31: the documentation of each project, and part of Doberman's co
 **What to learn from them:**
 
 1. **Show the LLM what it needs.** Auto mode gives it the user's messages and the actions, as planned here. Doberman's LLM sees only a summary without commands or paths, and found none of the 62 attacks that the rules had missed.
-2. **A vague request isn't permission.** In auto mode, "clean up my branches" doesn't allow deleting many at once.
+2. **A vague request isn't permission.** In auto mode, "clean up my branches" doesn't allow deleting many at once. Here it leads to a question.
 3. **Block with a way forward.** TRIAD cut successful attacks from 74% to 10%, while completed tasks rose from 28% to 69%.
 4. **Limit the number of blocks.** Auto mode stops and asks the user after 3 blocks in a row or 20 in total.
 5. **Remember across commands,** to catch a secret that is copied to another file first and sent later.
